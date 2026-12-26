@@ -4,6 +4,8 @@ A five-tile deduction game for the browser. See [spec.md](spec.md).
 
 ```sh
 npm install
+npm run dev     # add `-- --host` to open it from a phone on the same network
+npm run build   # static files in dist/
 npm run check   # types, lint, tests
 npm run bench   # bot strength against the figures in the spec, about a minute
 ```

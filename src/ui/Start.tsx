@@ -1,0 +1,51 @@
+import { APP_NAME } from './appName';
+import { COLORS } from '../engine/tiles';
+import { Pips } from './Tile';
+import type { SavedSummary } from './store';
+import { plural } from './text';
+
+export function Start({
+  summary,
+  discarded,
+  onNew,
+  onResume,
+}: {
+  summary: SavedSummary | null;
+  discarded: boolean;
+  onNew: () => void;
+  onResume: () => void;
+}) {
+  return (
+    <main className="page start">
+      <div className="logo" aria-hidden="true">
+        {COLORS.map((c) => (
+          <span key={c} className={`tile c${c}`}>
+            <Pips color={c} count={1} />
+          </span>
+        ))}
+      </div>
+      <h1>{APP_NAME}</h1>
+      <p className="lede">
+        Everyone can see your five numbers except you. Work them out before anyone else does.
+      </p>
+      {discarded && (
+        <p className="notice" role="status">
+          Your saved game could not be read, so it was discarded.
+        </p>
+      )}
+      <div className="start-actions">
+        {summary && !summary.over && (
+          <button type="button" className="primary" onClick={onResume}>
+            Resume
+            <small>
+              {plural(summary.players - 1, 'bot')}, {plural(summary.turns, 'turn')} played
+            </small>
+          </button>
+        )}
+        <button type="button" className={summary && !summary.over ? '' : 'primary'} onClick={onNew}>
+          Play against bots
+        </button>
+      </div>
+    </main>
+  );
+}

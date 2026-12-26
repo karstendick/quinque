@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import type { Level } from '../engine/bots';
+import type { PlayerId } from '../engine/types';
+import { Choice } from './Choice';
+import { SettingsForm } from './SettingsForm';
+import type { Settings } from './settings';
+import { type SoloConfig, randomSeed } from './store';
+import { LEVEL_NAMES, soloNames } from './text';
+
+const LEVEL_OPTIONS = (['easy', 'medium', 'hard'] as const).map((value) => ({
+  value,
+  label: LEVEL_NAMES[value],
+}));
+
+export interface SetupDefaults {
+  levels: readonly Level[];
+  seed: string;
+}
+
+export function Setup({
+  defaults,
+  replacing,
+  settings,
+  onSettings,
+  onStart,
+  onBack,
+}: {
+  defaults: SetupDefaults;
+  /** Whether starting will replace an unfinished game. */
+  replacing: boolean;
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
+  onStart: (seed: string, config: SoloConfig) => void;
+  onBack: () => void;
+}) {
+  const [bots, setBots] = useState(defaults.levels.length);
+  const [levels, setLevels] = useState<readonly Level[]>([
+    ...defaults.levels,
+    ...Array<Level>(3 - defaults.levels.length).fill(defaults.levels[0] ?? 'medium'),
+  ]);
+  const [first, setFirst] = useState<PlayerId | 'random' | null>(null);
+  const [seed, setSeed] = useState(defaults.seed);
+  const names = soloNames(bots + 1);
+
+  return (
+    <main className="page">
+      <h1>New game</h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (first === null) return;
+          onStart(seed.trim() || randomSeed(), {
+            players: (bots + 1) as 2 | 3 | 4,
+            first,
+            levels: levels.slice(0, bots),
+          });
+        }}
+      >
+        <Choice
+          legend="Bots"
+          value={bots}
+          onChange={(n) => {
+            setBots(n);
+            if (typeof first === 'number' && first > n) setFirst(null);
+          }}
+          options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+        />
+        {levels.slice(0, bots).map((level, i) => (
+          <Choice
+            key={i}
+            legend={`Bot ${i + 1} level`}
+            value={level}
+            onChange={(l) => setLevels(levels.map((old, j) => (j === i ? l : old)))}
+            options={LEVEL_OPTIONS}
+          />
+        ))}
+        <Choice
+          legend="Who goes first?"
+          value={first}
+          onChange={setFirst}
+          options={[
+            ...names.map((label, p) => ({ value: p as PlayerId, label })),
+            { value: 'random' as const, label: 'Random' },
+          ]}
+        />
+        <SettingsForm settings={settings} onChange={onSettings} />
+        <label className="field">
+          Seed (optional)
+          <input
+            value={seed}
+            maxLength={40}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setSeed(e.target.value)}
+          />
+          <span className="hint-text">The same seed deals the same tiles.</span>
+        </label>
+        {replacing && <p className="notice">Starting a new game replaces the one you left.</p>}
+        <div className="form-actions">
+          <button type="button" onClick={onBack}>
+            Back
+          </button>
+          <button type="submit" className="primary" disabled={first === null}>
+            {first === null ? 'Choose who goes first' : 'Start'}
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}
