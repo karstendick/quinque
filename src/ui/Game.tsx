@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ASSIST, adviseDeclaration, explain, sameQuestion, wronglyCrossed } from '../engine/coach';
+import { ASSIST, sameQuestion } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
-import { color } from '../engine/tiles';
-import type { Clue, Hand, PlayerId, Question, Slot, Tile } from '../engine/types';
-import { Board, type CellState } from './Board';
+import type { Hand, PlayerId, Tile } from '../engine/types';
+import { Board } from './Board';
+import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
@@ -11,6 +11,7 @@ import { PoolRow } from './PoolRow';
 import { SettingsForm } from './SettingsForm';
 import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
+import { type Answers, writeNumber } from './notes';
 import type { Settings } from './settings';
 import type { SoloGame } from './store';
 import {
@@ -20,43 +21,20 @@ import {
   ordinal,
   plural,
   questionText,
-  reasonText,
   splitText,
   turnText,
 } from './text';
 import { useAssist } from './useAssist';
+import { useNotepad } from './useNotepad';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
+import { useQuestionPick } from './useQuestionPick';
 
 type Open =
   | { kind: 'opponent'; id: PlayerId }
   | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' }
   | null;
 
-/** Something the app says in answer to a tap, until the next move. */
-interface Remark {
-  at: number; // log length when it was said
-  text: string;
-  clue?: Clue;
-  flagged?: readonly Tile[];
-}
-
 const FINISH_MS = 500;
-
-/** Puts a number in the slot of its color, or takes it out if it is already there. */
-function writeNumber(
-  answers: readonly (Tile | null)[],
-  colors: readonly number[],
-  n: Tile,
-): (Tile | null)[] {
-  const slot = colors.indexOf(color(n));
-  return answers.map((old, i) => (i === slot ? (old === n ? null : n) : old));
-}
-
-function DeclareAdvice({ fitting, fits }: { fitting: number; fits: boolean }) {
-  if (!fits) return <p className="notice">These numbers do not fit what you know.</p>;
-  if (fitting === 1) return null;
-  return <p className="notice">{plural(fitting, 'hand')} still fit, and this is one of them.</p>;
-}
 
 export function Game({
   game,
@@ -73,12 +51,8 @@ export function Game({
 }) {
   const { view, names, log, notes } = game;
   const [open, setOpen] = useState<Open>(null);
-  const [selected, setSelected] = useState<Tile | null>(null);
-  const [target, setTarget] = useState<Slot | 'notch' | null>(null);
-  const [writing, setWriting] = useState<Slot | null>(null);
-  const [draft, setDraft] = useState<readonly (Tile | null)[] | null>(null); // while declaring
+  const [draft, setDraft] = useState<Answers | null>(null); // while declaring
   const [error, setError] = useState<string | null>(null);
-  const [saying, setRemark] = useState<Remark | null>(null);
   const [hintAt, setHintAt] = useState(-1); // log length when a hint was last opened
   const upright = useUpright();
   useLandscapeRequest();
@@ -86,8 +60,15 @@ export function Game({
   const assist = useAssist(view, settings.assist);
   const { recordAssist } = game;
   useEffect(() => recordAssist(settings.assist), [recordAssist, settings.assist]);
-  const remark = saying?.at === log.length ? saying : null;
-  const say = (r: Omit<Remark, 'at'>) => setRemark({ ...r, at: log.length });
+  const notepad = useNotepad({
+    view,
+    names,
+    assist,
+    notes,
+    setNotes: game.setNotes,
+    moment: log.length,
+  });
+  const { remark, writing, setWriting } = notepad;
 
   const playing = isPlaying(view);
   const over = view.phase === 'over';
@@ -95,13 +76,8 @@ export function Game({
   const asking = myTurn && view.phase === 'ask' && !draft;
   const waiting = playing && game.windowOpen && !(myTurn && view.phase === 'ask');
   const canReveal = myTurn && view.phase === 'reveal' && !waiting && !draft;
-  const tile = asking && selected !== null && view.pool.includes(selected) ? selected : null;
-  const question: Question | null =
-    tile === null || target === null
-      ? null
-      : target === 'notch'
-        ? { kind: 'categorize', tile }
-        : { kind: 'compare', tile, slot: target };
+  const pick = useQuestionPick(view, asking);
+  const { tile, question } = pick;
   const last = log[log.length - 1];
   const newest = view.phase === 'ask' ? view.pool[view.pool.length - 1]! : null;
 
@@ -133,10 +109,6 @@ export function Game({
     return () => clearTimeout(id);
   }, [autoplay, step]);
 
-  const clearSelection = () => {
-    setSelected(null);
-    setTarget(null);
-  };
   const closeDeclare = () => {
     setDraft(null);
     setError(null);
@@ -150,45 +122,13 @@ export function Game({
     if (!problem) setOpen({ kind: 'confirm' });
   };
 
-  const checkNotes = () => {
-    const flagged = wronglyCrossed(notes.crossed, assist.candidates);
-    say({
-      flagged,
-      text:
-        flagged.length === 0
-          ? 'Nothing you crossed out is still possible.'
-          : `Still possible: ${flagged.join(', ')}.`,
-    });
-  };
-
   const tapNumber = (n: Tile) => {
-    setRemark(null);
     if (draft) {
       setError(null);
       setDraft(writeNumber(draft, view.myColors, n));
-    } else if (writing !== null) {
-      game.setNotes({ ...notes, answers: writeNumber(notes.answers, view.myColors, n) });
-    } else if (settings.assist >= ASSIST.deductions && assist.crossed.has(n)) {
-      const why = explain(view, n);
-      if (why) {
-        const clue = why.kind === 'clue' ? { clue: why.clue } : {};
-        say({ text: reasonText(n, why, names, view.me), ...clue });
-      }
-    } else {
-      const crossed = notes.crossed.includes(n)
-        ? notes.crossed.filter((x) => x !== n)
-        : [...notes.crossed, n];
-      game.setNotes({ ...notes, crossed });
-    }
+    } else notepad.tap(n);
   };
   const answers = view.myHand ?? draft ?? notes.answers;
-  const cell = (n: Tile): CellState => ({
-    crossed: notes.crossed.includes(n),
-    auto: assist.crossed.has(n),
-    flagged: remark?.flagged?.includes(n) ?? false,
-    picked: answers.includes(n),
-  });
-
   const status = (): string => {
     if (over) {
       return view.winner === view.me ? 'You win!' : `${names[view.winner!]} wins.`;
@@ -222,7 +162,7 @@ export function Game({
       className="play"
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || open) return;
-        clearSelection();
+        pick.clear();
         setWriting(null);
         closeDeclare();
       }}
@@ -238,11 +178,10 @@ export function Game({
         bestColor={hinting && canReveal ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
-          setTarget(null);
-          setSelected(n === tile ? null : n);
+          pick.pickTile(n);
         }}
         onReveal={(c) => {
-          clearSelection();
+          pick.clear();
           game.reveal(c);
         }}
       >
@@ -264,11 +203,11 @@ export function Game({
         fits={assist.fits}
         highlight={remark?.clue ?? null}
         targeting={tile !== null}
-        target={target}
+        target={pick.target}
         activeSlot={tile === null && !draft ? writing : null}
-        onNotch={() => (tile !== null ? setTarget('notch') : setOpen({ kind: 'clues' }))}
+        onNotch={() => (tile !== null ? pick.setTarget('notch') : setOpen({ kind: 'clues' }))}
         onSlot={(s) => {
-          if (tile !== null) setTarget(s);
+          if (tile !== null) pick.setTarget(s);
           else if (!draft && !view.myHand) setWriting(writing === s ? null : s);
           else setOpen({ kind: 'clues' });
         }}
@@ -277,7 +216,7 @@ export function Game({
       <Board
         label={draft || writing !== null ? 'Choose numbers' : 'Notepad: tap to cross out'}
         mode={draft || writing !== null ? 'pick' : 'cross'}
-        cell={cell}
+        cell={(n) => notepad.cell(n, answers)}
         onTap={tapNumber}
       />
 
@@ -312,7 +251,7 @@ export function Game({
                 type="button"
                 className="primary"
                 onClick={() => {
-                  clearSelection();
+                  pick.clear();
                   game.ask(question);
                 }}
               >
@@ -344,7 +283,7 @@ export function Game({
                 </button>
               ) : (
                 settings.assist >= ASSIST.bookkeeping && (
-                  <button type="button" aria-label="Check my notes" onClick={checkNotes}>
+                  <button type="button" aria-label="Check my notes" onClick={notepad.check}>
                     Check
                   </button>
                 )
@@ -352,7 +291,7 @@ export function Game({
               <button
                 type="button"
                 onClick={() => {
-                  clearSelection();
+                  pick.clear();
                   setWriting(null);
                   setDraft(notes.answers);
                 }}
@@ -408,8 +347,7 @@ export function Game({
           onUse={(q) => {
             setOpen(null);
             setWriting(null);
-            setSelected(q.tile);
-            setTarget(q.kind === 'compare' ? q.slot : 'notch');
+            pick.use(q);
           }}
         />
       )}
@@ -436,7 +374,7 @@ export function Game({
                 <button
                   type="button"
                   onClick={() => {
-                    checkNotes();
+                    notepad.check();
                     setOpen(null);
                   }}
                 >
@@ -485,7 +423,7 @@ export function Game({
         >
           <p className="declare-numbers">{draft.join('  ')}</p>
           {settings.assist >= ASSIST.deductions && (
-            <DeclareAdvice {...adviseDeclaration(assist.candidates, draft as unknown as Hand)} />
+            <DeclareAdvice candidates={assist.candidates} hand={draft as unknown as Hand} />
           )}
           <p>You get one guess per game. If any number is wrong, you are out.</p>
         </Dialog>

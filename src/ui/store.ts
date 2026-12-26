@@ -3,9 +3,9 @@ import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots
 import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
 import { type Rng, makeRng } from '../engine/rng';
 import { RuleError } from '../engine/rules';
-import { isTile } from '../engine/tiles';
-import type { Action, Color, Hand, PlayerId, PlayerView, Question, Tile } from '../engine/types';
+import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
+import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import { readJson, removeKey, writeJson } from './storage';
 import { clueLogText, colorName, soloNames } from './text';
 
@@ -21,12 +21,6 @@ const SAVE_VERSION = 1;
 export interface SoloConfig extends GameConfig {
   readonly levels: readonly Level[]; // one per bot, starting with player 1
 }
-
-export interface Notes {
-  readonly crossed: readonly Tile[];
-  readonly answers: readonly (Tile | null)[]; // by slot
-}
-export const EMPTY_NOTES: Notes = { crossed: [], answers: [null, null, null, null, null] };
 
 export interface LogEntry {
   readonly player: PlayerId;
@@ -157,17 +151,6 @@ export const toSave = (s: Session): SavedGame => ({
   notes: s.notes,
   maxAssist: s.maxAssist,
 });
-
-function parseNotes(raw: unknown): Notes {
-  const r = (raw ?? {}) as Partial<Notes>;
-  if (!Array.isArray(r.crossed) || !Array.isArray(r.answers) || r.answers.length !== 5) {
-    throw new Error('Unreadable notes');
-  }
-  return {
-    crossed: r.crossed.filter(isTile),
-    answers: r.answers.map((n) => (isTile(n) ? n : null)),
-  };
-}
 
 /** Rebuilds a session by replaying a save. Throws if anything about it is wrong. */
 export function fromSave(raw: unknown): Session {

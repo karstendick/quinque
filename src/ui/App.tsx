@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { Game } from './Game';
 import { Setup, type SetupDefaults } from './Setup';
+import { TableGame } from './TableGame';
+import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
 import { useSettings } from './settings';
 import { useSoloGame } from './store';
+import { useTableGame } from './tableStore';
 
-type Screen = 'start' | 'setup' | 'game';
+type Screen = 'start' | 'setup' | 'game' | 'table' | 'table-setup' | 'table-edit';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('start');
   const [settings, updateSettings] = useSettings();
   const solo = useSoloGame();
+  const table = useTableGame();
+  const tableOpen = !!table.run && table.run.view.phase !== 'over';
   const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: '' });
 
   const setUp = (seed: string) => {
@@ -44,10 +49,44 @@ export function App() {
       />
     );
   }
+  if (screen === 'table' && table.session) {
+    return (
+      <TableGame
+        session={table.session}
+        store={table}
+        settings={settings}
+        onSettings={updateSettings}
+        onLeave={() => setScreen('start')}
+        onNew={() => setScreen('table-setup')}
+        onEditSetup={() => setScreen('table-edit')}
+      />
+    );
+  }
+  if (screen === 'table-setup' || screen === 'table-edit') {
+    const editing = screen === 'table-edit' && table.session ? table.session.setup : null;
+    return (
+      <TableSetupForm
+        key={screen}
+        initial={editing}
+        replacing={tableOpen}
+        settings={settings}
+        onSettings={updateSettings}
+        onBack={() => setScreen(editing ? 'table' : 'start')}
+        onDone={(setup) => {
+          if (editing) table.dispatch({ type: 'setup', setup });
+          else table.start(setup);
+          setScreen('table');
+        }}
+      />
+    );
+  }
   return (
     <Start
       summary={solo.summary}
-      discarded={solo.discarded}
+      discarded={solo.discarded || table.discarded}
+      tablePlayers={tableOpen && table.session ? table.session.setup.players.slice(1) : null}
+      onTable={() => setScreen('table-setup')}
+      onResumeTable={() => setScreen('table')}
       onNew={() => setUp('')}
       onResume={() => setScreen('game')}
     />

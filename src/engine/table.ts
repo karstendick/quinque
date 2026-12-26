@@ -1,0 +1,264 @@
+import { type Candidates, candidatesFor } from './candidates';
+import { nextPlayer } from './rules';
+import { COLORS, SLOTS, answer, color, isTile } from './tiles';
+import type { Clue, Color, Hand, Phase, PlayerId, PlayerView, Question, Tile } from './types';
+
+/** A physical game as one player sees it. It never contains the user's own numbers. */
+export interface TableSetup {
+  readonly players: readonly string[]; // names, clockwise
+  readonly me: PlayerId;
+  readonly first: PlayerId;
+  readonly myColors: readonly Color[]; // slots 0..4, lowest to highest
+  readonly hands: Readonly<Record<number, Hand>>; // everyone except me
+  readonly pool: readonly Tile[]; // the five starting tiles
+}
+
+export type TableEvent =
+  | { type: 'reveal'; player: PlayerId; tile: Tile }
+  | { type: 'myClue'; clue: Clue }
+  | { type: 'theirQuestion'; player: PlayerId; tile: Tile; question: Question | null }
+  | {
+      type: 'declare';
+      player: PlayerId;
+      correct: boolean;
+      numbers: Hand | null;
+      trusted: boolean;
+    };
+
+/** Thrown when an entry cannot have happened. `index` is the entry's place in the log. */
+export class TableError extends Error {
+  readonly index: number;
+  constructor(index: number, message: string) {
+    super(message);
+    this.name = 'TableError';
+    this.index = index;
+  }
+}
+
+const oneOfEachColor = (tiles: readonly Tile[]): boolean =>
+  tiles.length === 5 && tiles.every(isTile) && new Set(tiles.map(color)).size === 5;
+
+/** What is wrong with a setup, or null if play can start. */
+export function checkSetup(s: TableSetup): string | null {
+  const count = s.players.length;
+  if (count < 2 || count > 4) return 'There must be two to four players.';
+  if (s.first >= count || s.me >= count) return 'Choose who goes first.';
+  if (s.myColors.length !== 5 || new Set(s.myColors).size !== 5) {
+    return 'Your stand needs one tile of each color.';
+  }
+  for (let p = 0; p < count; p++) {
+    if (p === s.me) continue;
+    const hand = s.hands[p];
+    if (!hand || !oneOfEachColor(hand)) return `${s.players[p]} needs one tile of each color.`;
+    if (hand.some((n, i) => i > 0 && n <= hand[i - 1]!)) {
+      return `${s.players[p]}’s numbers must go up from left to right.`;
+    }
+  }
+  if (!oneOfEachColor(s.pool)) return 'The pool needs one tile of each color.';
+  const all = [...s.pool, ...s.players.flatMap((_, p) => (p === s.me ? [] : [...s.hands[p]!]))];
+  const twice = all.find((n, i) => all.indexOf(n) !== i);
+  return twice === undefined ? null : `${twice} has been entered twice.`;
+}
+
+interface Fold {
+  pool: Tile[];
+  clues: Clue[][];
+  phase: Phase;
+  toAct: PlayerId | null;
+  eliminated: PlayerId[];
+  wrongGuesses: { player: PlayerId; numbers: Hand }[];
+  winner: PlayerId | null;
+}
+
+function start(setup: TableSetup): Fold {
+  return {
+    pool: [...setup.pool],
+    clues: setup.players.map(() => []),
+    phase: 'reveal',
+    toAct: setup.first,
+    eliminated: [],
+    wrongGuesses: [],
+    winner: null,
+  };
+}
+
+function supplyCounts(setup: TableSetup, f: Fold): number[] {
+  const out = [...f.pool, ...f.clues.flat().map((c) => c.tile)];
+  return COLORS.map((c) => 12 - setup.players.length - out.filter((n) => color(n) === c).length);
+}
+
+/** Applies one event in place, or returns why it cannot have happened. */
+function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
+  const count = setup.players.length;
+  const name = (p: PlayerId) => (p === setup.me ? 'You' : (setup.players[p] ?? 'Someone'));
+  if (f.phase === 'over') return 'The game was already over.';
+
+  if (e.type === 'reveal') {
+    if (f.phase !== 'reveal') return 'The tile before this one was never used.';
+    if (e.player >= count || f.eliminated.includes(e.player)) {
+      return `${name(e.player)} cannot reveal: already out of the game.`;
+    }
+    if (!isTile(e.tile)) return 'That is not a tile.';
+    const seen =
+      f.pool.includes(e.tile) ||
+      f.clues.flat().some((c) => c.tile === e.tile) ||
+      Object.values(setup.hands).some((h) => h.includes(e.tile));
+    if (seen) return `${e.tile} is already on the table.`;
+    if (supplyCounts(setup, f)[color(e.tile)]! <= 0) return 'No tiles of that color are left.';
+    f.pool.push(e.tile);
+    f.toAct = e.player;
+    f.phase = 'ask';
+    return null;
+  }
+
+  if (e.type === 'declare') {
+    if (e.player >= count || f.eliminated.includes(e.player)) {
+      return `${name(e.player)} had already used their guess.`;
+    }
+    const hand = setup.hands[e.player];
+    if (e.numbers) {
+      const { numbers } = e;
+      if (numbers.length !== 5 || !numbers.every(isTile)) return 'A guess names five numbers.';
+      if (numbers.some((n, i) => i > 0 && n <= numbers[i - 1]!)) {
+        return 'The numbers in a guess must go up.';
+      }
+      if (hand && numbers.every((n, i) => n === hand[i]) !== e.correct) {
+        return e.correct
+          ? `Those are not ${name(e.player)}’s numbers.`
+          : `Those are ${name(e.player)}’s numbers, so the guess was right.`;
+      }
+    }
+    if (e.correct) {
+      f.winner = e.player;
+      f.phase = 'over';
+      f.toAct = null;
+      return null;
+    }
+    f.eliminated.push(e.player);
+    if (e.numbers && e.trusted) f.wrongGuesses.push({ player: e.player, numbers: e.numbers });
+    const left = setup.players.map((_, p) => p as PlayerId).filter((p) => !f.eliminated.includes(p));
+    if (left.length === 1) {
+      f.winner = left[0]!;
+      f.phase = 'over';
+      f.toAct = null;
+    } else if (f.toAct === e.player) {
+      f.phase = 'reveal';
+      f.toAct = nextPlayer(e.player, count, f.eliminated);
+    }
+    return null;
+  }
+
+  const player = e.type === 'myClue' ? setup.me : e.player;
+  const tile = e.type === 'myClue' ? e.clue.tile : e.tile;
+  if (f.phase !== 'ask') return 'No tile had been revealed for this question.';
+  if (f.toAct !== player) return `It was not ${player === setup.me ? 'your' : `${name(player)}’s`} turn.`;
+  if (!f.pool.includes(tile)) return `${tile} was not in the pool.`;
+  let clue: Clue;
+  if (e.type === 'myClue') {
+    clue = e.clue;
+    if (clue.kind === 'unknown') return 'Your own question needs its answer.';
+  } else {
+    const hand = setup.hands[player];
+    if (!hand) return 'That was your question, so it needs its answer.';
+    if (e.question && e.question.tile !== tile) return 'The question used a different tile.';
+    clue = e.question ? answer(hand, e.question) : { kind: 'unknown', tile };
+  }
+  if (clue.kind === 'compare' && !SLOTS.includes(clue.slot)) return 'Choose one of the five tiles.';
+  f.pool = f.pool.filter((n) => n !== tile);
+  f.clues[player]!.push(clue);
+  f.phase = 'reveal';
+  f.toAct = nextPlayer(player, count, f.eliminated);
+  return null;
+}
+
+function toView(setup: TableSetup, f: Fold): PlayerView {
+  return {
+    me: setup.me,
+    phase: f.phase,
+    toAct: f.toAct,
+    myColors: setup.myColors,
+    others: setup.players.flatMap((_, p) =>
+      p === setup.me ? [] : [{ id: p as PlayerId, hand: setup.hands[p]! }],
+    ),
+    clues: Object.fromEntries(f.clues.map((list, p) => [p, list])),
+    pool: f.pool,
+    supplyCounts: supplyCounts(setup, f),
+    eliminated: f.eliminated,
+    wrongGuesses: f.wrongGuesses,
+    myHand: null, // the companion never knows it
+    winner: f.winner,
+  };
+}
+
+export interface TableRun {
+  /** The table after every entry before the first impossible one. */
+  readonly view: PlayerView;
+  readonly error: { readonly index: number; readonly message: string } | null;
+}
+
+/** Replays the log, stopping at the first entry that cannot have happened. */
+export function runTable(setup: TableSetup, events: readonly TableEvent[]): TableRun {
+  const f = start(setup);
+  for (const [index, e] of events.entries()) {
+    const message = step(setup, f, e);
+    if (message !== null) return { view: toView(setup, f), error: { index, message } };
+  }
+  return { view: toView(setup, f), error: null };
+}
+
+export function tableView(setup: TableSetup, events: readonly TableEvent[]): PlayerView {
+  const { view, error } = runTable(setup, events);
+  if (error) throw new TableError(error.index, error.message);
+  return view;
+}
+
+/**
+ * When no hand fits: the user's clues and trusted wrong guesses, as places in the log, that would
+ * each make a hand possible again if it alone were taken back. The tiles stay visible.
+ */
+export function suspects(setup: TableSetup, events: readonly TableEvent[]): number[] {
+  return events.flatMap((e, index) => {
+    let without: TableEvent;
+    if (e.type === 'myClue') without = e;
+    else if (e.type === 'declare' && e.numbers && e.trusted && !e.correct && e.player !== setup.me) {
+      without = { ...e, trusted: false };
+    } else return [];
+    const view = tableView(
+      setup,
+      events.map((old, i) => (i === index ? without : old)),
+    );
+    if (e.type === 'myClue') {
+      const clues = (view.clues[setup.me] ?? []).map(
+        (c): Clue => (c.tile === e.clue.tile ? { kind: 'unknown', tile: c.tile } : c),
+      );
+      const relaxed = { ...view, clues: { ...view.clues, [setup.me]: clues } };
+      return candidatesFor(relaxed).count > 0 ? [index] : [];
+    }
+    return candidatesFor(view).count > 0 ? [index] : [];
+  });
+}
+
+/**
+ * The hands an opponent could still have, from what the app knows they can see. They also see the
+ * user's tiles, and may have asked questions nobody recorded, so the true list can only be
+ * shorter. Pass the user's own numbers after the game to allow for the first of those.
+ */
+export function opponentCandidates(
+  view: PlayerView,
+  opponent: PlayerId,
+  myNumbers: Hand | null = null,
+): Candidates {
+  const hand = view.others.find((o) => o.id === opponent)?.hand;
+  if (!hand) throw new Error(`No opponent ${opponent}`);
+  return candidatesFor({
+    ...view,
+    me: opponent,
+    myColors: hand.map(color),
+    others: [
+      ...view.others.filter((o) => o.id !== opponent),
+      ...(myNumbers ? [{ id: view.me, hand: myNumbers }] : []),
+    ],
+    wrongGuesses: [],
+    myHand: null,
+  });
+}

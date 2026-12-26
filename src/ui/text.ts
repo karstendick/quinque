@@ -1,7 +1,8 @@
 import type { Level } from '../engine/bots';
 import type { Reason } from '../engine/coach';
 import type { ScoredQuestion } from '../engine/questions';
-import { color, dots } from '../engine/tiles';
+import type { TableEvent, TableSetup } from '../engine/table';
+import { answer, color, dots } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
 export const COLOR_NAMES: readonly string[] = ['green', 'pink', 'blue', 'red', 'orange'];
@@ -85,6 +86,28 @@ export function reasonText(n: Tile, why: Reason, names: readonly string[], me: P
       return `One clue rules out ${n}: ${clueText(why.clue)}.`;
     case 'together':
       return `No remaining hand fits all your clues with ${n}.`;
+  }
+}
+
+/** One entry in the companion's log, in a sentence. */
+export function eventText(e: TableEvent, setup: TableSetup): string {
+  const name = (p: PlayerId) => setup.players[p]!;
+  switch (e.type) {
+    case 'reveal':
+      return `${name(e.player)} revealed ${colorName(color(e.tile))} ${e.tile}.`;
+    case 'myClue':
+      return clueLogText('You', e.clue);
+    case 'theirQuestion': {
+      const hand = setup.hands[e.player];
+      const clue: Clue =
+        e.question && hand ? answer(hand, e.question) : { kind: 'unknown', tile: e.tile };
+      return clueLogText(name(e.player), clue);
+    }
+    case 'declare': {
+      const what = e.numbers ? `declared ${e.numbers.join(', ')}` : 'declared';
+      const ruled = e.numbers && e.trusted && !e.correct && e.player !== setup.me;
+      return `${name(e.player)} ${what}. ${e.correct ? 'Right!' : 'Wrong, so out of the game.'}${ruled ? ' Ruled out for your hand.' : ''}`;
+    }
   }
 }
 

@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import {
+  type TableEvent,
+  type TableRun,
+  type TableSetup,
+  checkSetup,
+  runTable,
+} from '../engine/table';
+import type { PlayerId } from '../engine/types';
+import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
+import { readJson, removeKey, writeJson } from './storage';
+
+/** The companion's log, kept apart from solo games. It holds only what the user entered. */
+
+const SAVE_KEY = 'quinque.table';
+const SAVE_VERSION = 1;
+
+export interface TableSession {
+  readonly setup: TableSetup;
+  readonly events: readonly TableEvent[];
+  readonly notes: Notes;
+  readonly maxAssist: number;
+  /** Earlier versions of the log, for undo. Not saved. */
+  readonly past?: readonly Pick<TableSession, 'setup' | 'events'>[];
+}
+
+export type TableAction =
+  | { type: 'load'; session: TableSession }
+  | { type: 'add'; event: TableEvent }
+  | { type: 'replace'; index: number; event: TableEvent }
+  | { type: 'remove'; index: number }
+  | { type: 'undo' }
+  | { type: 'setup'; setup: TableSetup }
+  | { type: 'notes'; notes: Notes }
+  | { type: 'assist'; level: number };
+
+export function tableReducer(s: TableSession | null, a: TableAction): TableSession | null {
+  if (a.type === 'load') return a.session;
+  if (!s) return s;
+  const changed = (next: Partial<TableSession>): TableSession => ({
+    ...s,
+    ...next,
+    past: [...(s.past ?? []), { setup: s.setup, events: s.events }],
+  });
+  switch (a.type) {
+    case 'add': {
+      // An entry that cannot follow the log, such as a second tap, is dropped.
+      const events = [...s.events, a.event];
+      return runTable(s.setup, events).error ? s : changed({ events });
+    }
+    case 'replace':
+      return changed({ events: s.events.map((e, i) => (i === a.index ? a.event : e)) });
+    case 'remove':
+      return changed({ events: s.events.filter((_, i) => i !== a.index) });
+    case 'undo': {
+      const last = s.past?.[s.past.length - 1];
+      return last
+        ? { ...s, ...last, past: s.past!.slice(0, -1) }
+        : { ...s, events: s.events.slice(0, -1) }; // after a reload
+    }
+    case 'setup':
+      return changed({ setup: a.setup });
+    case 'notes':
+      return { ...s, notes: a.notes };
+    case 'assist':
+      return a.level > s.maxAssist && runTable(s.setup, s.events).view.phase !== 'over'
+        ? { ...s, maxAssist: a.level }
+        : s;
+  }
+}
+
+export const toTableSave = ({ setup, events, notes, maxAssist }: TableSession) => ({
+  version: SAVE_VERSION,
+  setup,
+  events,
+  notes,
+  maxAssist,
+});
+
+/** Reads a save. Throws unless it is a table game this version understands. */
+export function parseTableSave(raw: unknown): TableSession {
+  const r = raw as TableSession & { version: number };
+  if (typeof raw !== 'object' || raw === null || r.version !== SAVE_VERSION) {
+    throw new Error('Unknown save version');
+  }
+  if (checkSetup(r.setup) !== null || !Array.isArray(r.events)) throw new Error('Unreadable save');
+  // An error in the log is fine: the user may have stopped halfway through a correction.
+  runTable(r.setup, r.events);
+  return {
+    setup: r.setup,
+    events: r.events,
+    notes: parseNotes(r.notes),
+    maxAssist: Number(r.maxAssist) || 0,
+  };
+}
+
+function loadSaved(): { session: TableSession | null; discarded: boolean } {
+  const raw = readJson(SAVE_KEY);
+  if (raw === null) return { session: null, discarded: false };
+  try {
+    return { session: parseTableSave(raw), discarded: false };
+  } catch {
+    removeKey(SAVE_KEY);
+    return { session: null, discarded: true };
+  }
+}
+
+export interface TableGameStore {
+  readonly session: TableSession | null;
+  readonly run: TableRun | null;
+  readonly discarded: boolean;
+  start(setup: TableSetup): void;
+  dispatch(action: TableAction): void;
+  /** Whose turn it is when the user corrects it. The next reveal settles it. */
+  readonly turn: PlayerId | null;
+  setTurn(p: PlayerId | null): void;
+}
+
+export function useTableGame(): TableGameStore {
+  const initial = useMemo(loadSaved, []);
+  const [session, dispatch] = useReducer(tableReducer, initial.session);
+  const [override, setOverride] = useState<{ at: unknown; player: PlayerId } | null>(null);
+
+  useEffect(() => {
+    if (session) writeJson(SAVE_KEY, toTableSave(session));
+  }, [session]);
+
+  const setup = session?.setup;
+  const events = session?.events;
+  const run = useMemo(() => (setup && events ? runTable(setup, events) : null), [setup, events]);
+  const turn = override && override.at === events ? override.player : null;
+
+  return {
+    session,
+    run,
+    discarded: initial.discarded,
+    start: useCallback((next: TableSetup) => {
+      dispatch({
+        type: 'load',
+        session: { setup: next, events: [], notes: EMPTY_NOTES, maxAssist: 0 },
+      });
+    }, []),
+    dispatch,
+    turn,
+    setTurn: (player) => setOverride(player === null ? null : { at: events, player }),
+  };
+}

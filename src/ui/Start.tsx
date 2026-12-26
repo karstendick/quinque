@@ -7,13 +7,20 @@ import { plural } from './text';
 export function Start({
   summary,
   discarded,
+  tablePlayers,
   onNew,
   onResume,
+  onTable,
+  onResumeTable,
 }: {
   summary: SavedSummary | null;
   discarded: boolean;
   onNew: () => void;
   onResume: () => void;
+  /** Opponents in an unfinished table game, if there is one. */
+  tablePlayers: readonly string[] | null;
+  onTable: () => void;
+  onResumeTable: () => void;
 }) {
   return (
     <main className="page start">
@@ -30,7 +37,7 @@ export function Start({
       </p>
       {discarded && (
         <p className="notice" role="status">
-          Your saved game could not be read, so it was discarded.
+          A saved game could not be read, so it was discarded.
         </p>
       )}
       <div className="start-actions">
@@ -44,6 +51,15 @@ export function Start({
         )}
         <button type="button" className={summary && !summary.over ? '' : 'primary'} onClick={onNew}>
           Play against bots
+        </button>
+        {tablePlayers && (
+          <button type="button" onClick={onResumeTable}>
+            Resume table game
+            <small>with {tablePlayers.join(', ')}</small>
+          </button>
+        )}
+        <button type="button" onClick={onTable}>
+          Help me at the table
         </button>
       </div>
     </main>
