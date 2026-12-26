@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ASSIST, adviseDeclaration, explain, sameQuestion, wronglyCrossed } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
 import { color } from '../engine/tiles';
@@ -113,11 +113,17 @@ export function Game({
   const live = settings.pacing === 'live' && playing && game.windowOpen;
   const clock = live && !draft && !upright;
   const { step } = game;
+  const latestStep = useRef(step);
+  useEffect(() => {
+    latestStep.current = step;
+  }, [step]);
+  // Restarts on each move, not when the player edits their notes.
+  const moves = log.length;
   useEffect(() => {
     if (!clock) return;
-    const id = setTimeout(step, settings.pauseSeconds * 1000);
+    const id = setTimeout(() => latestStep.current(), settings.pauseSeconds * 1000);
     return () => clearTimeout(id);
-  }, [clock, step, settings.pauseSeconds]);
+  }, [clock, moves, settings.pauseSeconds]);
 
   // Once the player is out, the bots play on quickly if asked to.
   const autoplay = game.finishing && !over && !upright;
