@@ -85,5 +85,13 @@ describe('a solo game', () => {
     expect(poolSize()).toBe(5);
     act(() => void vi.advanceTimersByTime(200));
     expect(poolSize()).toBe(6);
+
+    // Editing notes does not stretch the pause, and the next one is full length.
+    act(() => void vi.advanceTimersByTime(3_000));
+    click(button(/^33,/));
+    act(() => void vi.advanceTimersByTime(1_900));
+    expect(poolSize()).toBe(6);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(poolSize()).toBe(5);
   });
 });
