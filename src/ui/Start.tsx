@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { APP_NAME } from './appName';
 import { COLORS } from '../engine/tiles';
 import { Pips } from './Tile';
+import { Tutorial } from './Tutorial';
 import type { SavedSummary } from './store';
 import { plural } from './text';
 
@@ -27,6 +29,7 @@ export function Start({
   /** Set when the last table game has finished. */
   onReviewTable: (() => void) | null;
 }) {
+  const [rules, setRules] = useState(false);
   return (
     <main className="page start">
       <div className="logo" aria-hidden="true">
@@ -76,7 +79,11 @@ export function Start({
             Review last table game
           </button>
         )}
+        <button type="button" onClick={() => setRules(true)}>
+          How to play
+        </button>
       </div>
+      {rules && <Tutorial onClose={() => setRules(false)} />}
     </main>
   );
 }

@@ -62,7 +62,7 @@ export function Stand(p: StandProps) {
     const what = number === null ? 'no number written' : `${p.known ? '' : 'you wrote '}${number}`;
     const fits = number === null ? p.fits?.[s] : undefined;
     const fitText = !fits ? '' : fits.length <= 2 ? fits.join(' ') : `${fits.length} fit`;
-    const label = [`Tile ${s + 1}, ${colorName(c)}, ${what}`, ...(fits ? [`fits ${fits.join(', ')}`] : []), ...clues.map(clueText)].join('; ');
+    const label = [`Tile ${s + 1}, ${colorName(c)}, ${what}`, ...(fits ? [fits.length <= 2 ? `could be ${fitText}` : `${fitText}: ${fits.join(', ')}`] : []), ...clues.map(clueText)].join('; ');
     return (
       <button
         key={`s${s}`}
