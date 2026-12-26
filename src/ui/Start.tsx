@@ -12,6 +12,8 @@ export function Start({
   onResume,
   onTable,
   onResumeTable,
+  onReview,
+  onReviewTable,
 }: {
   summary: SavedSummary | null;
   discarded: boolean;
@@ -21,6 +23,9 @@ export function Start({
   tablePlayers: readonly string[] | null;
   onTable: () => void;
   onResumeTable: () => void;
+  onReview: () => void;
+  /** Set when the last table game has finished. */
+  onReviewTable: (() => void) | null;
 }) {
   return (
     <main className="page start">
@@ -61,6 +66,16 @@ export function Start({
         <button type="button" onClick={onTable}>
           Help me at the table
         </button>
+        {summary?.over && (
+          <button type="button" onClick={onReview}>
+            Review last game
+          </button>
+        )}
+        {onReviewTable && (
+          <button type="button" onClick={onReviewTable}>
+            Review last table game
+          </button>
+        )}
       </div>
     </main>
   );

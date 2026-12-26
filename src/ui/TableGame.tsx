@@ -49,6 +49,7 @@ export function TableGame({
   onSettings,
   onLeave,
   onNew,
+  onReview,
   onEditSetup,
 }: {
   session: TableSession;
@@ -57,6 +58,7 @@ export function TableGame({
   onSettings: (change: Partial<Settings>) => void;
   onLeave: () => void;
   onNew: () => void;
+  onReview: () => void;
   onEditSetup: () => void;
 }) {
   const { setup, events, notes } = session;
@@ -275,9 +277,14 @@ export function TableGame({
           </button>
         ) : null}
         {over ? (
-          <button type="button" className="primary" onClick={onNew}>
-            New game
-          </button>
+          <>
+            <button type="button" className="primary" onClick={onReview}>
+              Review
+            </button>
+            <button type="button" onClick={onNew}>
+              New game
+            </button>
+          </>
         ) : (
           live &&
           !question &&

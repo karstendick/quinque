@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
 import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
+import { reviewGame } from '../engine/review';
+import type { Review } from '../engine/reviewCore';
 import { type Rng, makeRng } from '../engine/rng';
 import { RuleError } from '../engine/rules';
 import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
@@ -212,6 +214,9 @@ export interface SoloGame {
   setNotes(notes: Notes): void;
   /** Records that this assist level was used. */
   recordAssist(level: number): void;
+  readonly maxAssist: number;
+  /** Replays the game so far and scores the human's choices. */
+  review(): Review;
 }
 
 export interface SoloStore {
@@ -261,6 +266,8 @@ export function useSoloGame(): SoloStore {
       finish: () => dispatch({ type: 'finish' }),
       setNotes: (notes) => dispatch({ type: 'notes', notes }),
       recordAssist: (level) => dispatch({ type: 'assist', level }),
+      maxAssist: session.maxAssist,
+      review: () => reviewGame(session.seed, session.config, session.actions, HUMAN),
     };
   }, [session, step]);
 

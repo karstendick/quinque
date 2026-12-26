@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { fitsTable } from '../engine/reviewCore';
 import {
   type TableEvent,
   type TableRun,
@@ -6,7 +7,7 @@ import {
   checkSetup,
   runTable,
 } from '../engine/table';
-import type { PlayerId } from '../engine/types';
+import type { Hand, PlayerId } from '../engine/types';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import { readJson, removeKey, writeJson } from './storage';
 
@@ -20,6 +21,8 @@ export interface TableSession {
   readonly events: readonly TableEvent[];
   readonly notes: Notes;
   readonly maxAssist: number;
+  /** The user's own numbers, entered after the game for an exact review. */
+  readonly myNumbers?: Hand | null;
   /** Earlier versions of the log, for undo. Not saved. */
   readonly past?: readonly Pick<TableSession, 'setup' | 'events'>[];
 }
@@ -31,6 +34,7 @@ export type TableAction =
   | { type: 'remove'; index: number }
   | { type: 'undo' }
   | { type: 'setup'; setup: TableSetup }
+  | { type: 'my-numbers'; numbers: Hand | null }
   | { type: 'notes'; notes: Notes }
   | { type: 'assist'; level: number };
 
@@ -60,6 +64,8 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
     }
     case 'setup':
       return changed({ setup: a.setup });
+    case 'my-numbers':
+      return { ...s, myNumbers: a.numbers };
     case 'notes':
       return { ...s, notes: a.notes };
     case 'assist':
@@ -69,12 +75,13 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
   }
 }
 
-export const toTableSave = ({ setup, events, notes, maxAssist }: TableSession) => ({
+export const toTableSave = ({ setup, events, notes, maxAssist, myNumbers }: TableSession) => ({
   version: SAVE_VERSION,
   setup,
   events,
   notes,
   maxAssist,
+  ...(myNumbers ? { myNumbers } : {}),
 });
 
 /** Reads a save. Throws unless it is a table game this version understands. */
@@ -91,6 +98,7 @@ export function parseTableSave(raw: unknown): TableSession {
     events: r.events,
     notes: parseNotes(r.notes),
     maxAssist: Number(r.maxAssist) || 0,
+    ...(r.myNumbers && fitsTable(r.setup, r.events, r.myNumbers) ? { myNumbers: r.myNumbers } : {}),
   };
 }
 

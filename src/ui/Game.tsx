@@ -42,12 +42,14 @@ export function Game({
   onSettings,
   onLeave,
   onAgain,
+  onReview,
 }: {
   game: SoloGame;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
   onLeave: () => void;
   onAgain: (seed: string) => void;
+  onReview: () => void;
 }) {
   const { view, names, log, notes } = game;
   const [open, setOpen] = useState<Open>(null);
@@ -301,9 +303,14 @@ export function Game({
             </div>
           </>
         ) : over ? (
-          <button type="button" className="primary" onClick={() => onAgain('')}>
-            Play again
-          </button>
+          <>
+            <button type="button" className="primary" onClick={onReview}>
+              Review
+            </button>
+            <button type="button" onClick={() => onAgain('')}>
+              Play again
+            </button>
+          </>
         ) : (
           <>
             {!game.finishing && (
@@ -311,8 +318,8 @@ export function Game({
                 Finish without me
               </button>
             )}
-            <button type="button" onClick={() => onAgain('')}>
-              New game
+            <button type="button" onClick={onReview}>
+              Go to review
             </button>
           </>
         )}
