@@ -1,4 +1,6 @@
 import type { Level } from '../engine/bots';
+import type { Reason } from '../engine/coach';
+import type { ScoredQuestion } from '../engine/questions';
 import { color, dots } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
@@ -41,6 +43,49 @@ export function clueLogText(name: string, c: Clue): string {
   const verb = c.kind === 'categorize' ? 'categorized' : c.kind === 'compare' ? 'compared' : 'used';
   if (c.kind === 'unknown') return `${name} ${verb} ${c.tile}.`;
   return `${name} ${verb} ${c.tile}: ${clueText(c)}.`;
+}
+
+export const ASSIST_NAMES: readonly string[] = ['Off', 'Bookkeeping', 'Deductions', 'Coach'];
+export const ASSIST_HINTS: readonly string[] = [
+  'A blank notepad. You cross out everything by hand.',
+  'Crosses out every number you can see, and can check your notes for mistakes.',
+  'Also crosses out every number that no longer fits, and says why.',
+  'Also suggests what to reveal and ask, and rates your question before you ask it.',
+];
+
+export const bitsText = (bits: number): string => `${bits.toFixed(2)} bits`;
+
+/** Sizes of each answer: notches 0 to 5, or same and different. */
+export const splitText = (q: ScoredQuestion): string =>
+  q.question.kind === 'categorize'
+    ? q.split.join(' / ')
+    : `${q.split[1]} same / ${q.split[0]} different`;
+
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${suffix}`;
+}
+
+/** Why a number is crossed out, in one sentence. */
+export function reasonText(n: Tile, why: Reason, names: readonly string[], me: PlayerId): string {
+  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(names[p]!));
+  switch (why.kind) {
+    case 'pool':
+      return `${n} is in the pool.`;
+    case 'stand':
+      return `${n} is on ${whose(why.player)} stand.`;
+    case 'used':
+      return `${n} was used in a question. It is beside ${whose(why.player)} stand.`;
+    case 'guess':
+      return `${names[why.player]} named ${n} in a wrong guess, so it is not on your stand.`;
+    case 'order':
+      return `${n} cannot fit the order of your colors.`;
+    case 'clue':
+      return `One clue rules out ${n}: ${clueText(why.clue)}.`;
+    case 'together':
+      return `No remaining hand fits all your clues with ${n}.`;
+  }
 }
 
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);

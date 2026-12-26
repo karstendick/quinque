@@ -117,7 +117,7 @@ export function sessionReducer(s: Session | null, a: SessionAction): Session | n
     case 'notes':
       return { ...s, notes: a.notes };
     case 'assist':
-      return a.level > s.maxAssist ? { ...s, maxAssist: a.level } : s;
+      return a.level > s.maxAssist && s.state.phase !== 'over' ? { ...s, maxAssist: a.level } : s;
   }
 }
 
@@ -227,6 +227,8 @@ export interface SoloGame {
   declare(numbers: Hand): void;
   finish(): void;
   setNotes(notes: Notes): void;
+  /** Records that this assist level was used. */
+  recordAssist(level: number): void;
 }
 
 export interface SoloStore {
@@ -275,6 +277,7 @@ export function useSoloGame(): SoloStore {
       declare: (numbers) => act({ type: 'declare', player: HUMAN, numbers }),
       finish: () => dispatch({ type: 'finish' }),
       setNotes: (notes) => dispatch({ type: 'notes', notes }),
+      recordAssist: (level) => dispatch({ type: 'assist', level }),
     };
   }, [session, step]);
 
