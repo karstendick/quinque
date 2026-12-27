@@ -96,7 +96,8 @@ describe('a solo game', () => {
     const pool = screen.getByRole('group', { name: 'Pool' });
     expect(within(pool).getAllByRole('button')).toHaveLength(6);
     click(within(pool).getAllByRole('button')[0]!);
-    click(button(/^Compare with tile 2/));
+    click(button('Same dots?'));
+    click(button(/^Same dots\? Tile 2/));
     click(button('Ask'));
     expect(within(pool).getAllByRole('button')).toHaveLength(5);
     click(button('Continue'));
@@ -161,6 +162,94 @@ describe('a solo game', () => {
   });
 });
 
+describe('asking a question', () => {
+  const poolTiles = () =>
+    within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button');
+  const numberOf = (el: HTMLElement) => el.getAttribute('aria-label')!.split(',')[0]!;
+  const lit = () => document.querySelectorAll('.stand .target').length;
+  const status = () => document.querySelector('.status')!.textContent;
+  const pressed = (name: string) => button(name).getAttribute('aria-pressed');
+
+  function pickTile(i = 0): string {
+    startGame();
+    click(button(/^Reveal red/));
+    const picked = poolTiles()[i]!;
+    click(picked);
+    return numberOf(picked);
+  }
+
+  it('finds where a tile fits, then lights up its notch until the next move', () => {
+    const n = pickTile();
+    expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+    click(button('Sort it'));
+    expect(pressed('Sort it')).toBe('true');
+    expect(lit()).toBe(0);
+    expect(status()).toBe(`Sort ${n}?`);
+    click(button('Ask'));
+    expect(screen.queryByRole('group', { name: /How will you use/ })).toBeNull();
+    expect(document.querySelector('.notch.lit')).toBe(button(new RegExp(`^Notch \\d: ${n}$`)));
+    expect(screen.getAllByText(new RegExp(`^You asked “Sort it”: .*${n}\\.`)).length).toBeGreaterThan(0);
+    click(button('Continue'));
+    expect(document.querySelector('.lit')).toBeNull();
+  });
+
+  it('lights up the player’s tiles only for “Same dots?”', () => {
+    const n = pickTile();
+    expect(lit()).toBe(0);
+    click(button('Same dots?'));
+    expect(lit()).toBe(5);
+    expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+    click(button(/^Same dots\? Tile 4/));
+    expect(button(/^Same dots\? Tile 4/).getAttribute('aria-pressed')).toBe('true');
+    expect(status()).toBe(`Same dots on ${n} and tile 4?`);
+    expect(button('Ask')).toBeTruthy();
+  });
+
+  it('takes one of the player’s own tiles as a shortcut for “Same dots?”', () => {
+    const n = pickTile();
+    click(button(/^Same dots\? Tile 1/));
+    expect(pressed('Same dots?')).toBe('true');
+    expect(status()).toBe(`Same dots on ${n} and tile 1?`);
+  });
+
+  it('never asks from a notch', () => {
+    pickTile();
+    click(button('Notch 2, empty'));
+    expect(screen.getByRole('dialog', { name: 'Your clues' })).toBeTruthy();
+    click(button('Close'));
+    expect(pressed('Sort it')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+  });
+
+  it('lets the player change their mind', () => {
+    pickTile();
+    click(button(/^Same dots\? Tile 1/));
+    click(button('Sort it'));
+    expect(lit()).toBe(0);
+    click(button('Same dots?')); // the tile chosen before is forgotten
+    expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
+
+    const other = poolTiles()[1]!;
+    click(other);
+    expect(pressed('Same dots?')).toBe('false');
+    expect(status()).toContain(`How will you use ${numberOf(other)}?`);
+
+    click(other); // again, to cancel
+    expect(screen.queryByRole('button', { name: 'Same dots?' })).toBeNull();
+    expect(button(/^Tile 1,/)).toBeTruthy();
+  });
+
+  it('moves focus to the choices, and back to the pool tile on Escape', () => {
+    const n = pickTile(2);
+    const group = screen.getByRole('group', { name: `How will you use ${n}?` });
+    expect(document.activeElement).toBe(group);
+    expect(screen.getByRole('status').textContent).toContain(`How will you use ${n}?`);
+    fireEvent.keyDown(group, { key: 'Escape' });
+    expect(group.isConnected).toBe(false);
+    expect(document.activeElement).toBe(poolTiles()[2]);
+  });
+});
+
 describe('assist', () => {
   const setLevel = (assist: number) => save({ assist });
   const ruledOut = () => screen.queryAllByRole('button', { name: /ruled out/ }).length;
@@ -212,7 +301,9 @@ describe('assist', () => {
     click(button(/suggested/));
     click(button('Hint'));
     click(screen.getAllByRole('button', { name: 'Choose' })[0]!);
-    expect(screen.getByText(/bits, 1st of 36\. Splits/)).toBeTruthy();
+    const rating = /bits, 1st of 36\. Splits/;
+    expect(document.querySelector('.status')!.textContent).toMatch(rating);
+    expect(screen.getByRole('status').textContent).toMatch(rating);
     expect(button('Ask')).toBeTruthy();
   });
 });
