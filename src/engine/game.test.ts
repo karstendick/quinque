@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type GameState, apply, legalActions, newGame, replay } from './game';
 import { makeRng } from './rng';
 import { RuleError } from './rules';
-import { ALL_TILES, COLORS, answer, color, dots } from './tiles';
+import { ALL_TILES, COLORS, answer, color, dots, mapFive } from './tiles';
 import { active, arbConfig, arbGame, arbSeed, playRandomly, wrongDeclaration } from './testing';
 import type { Action, Hand, PlayerId, Tile } from './types';
 import { viewFor } from './view';
@@ -86,7 +86,7 @@ describe('properties on random play', () => {
         const illegal: Action[] = [];
         for (const p of s.hands.map((_, i) => i as PlayerId)) {
           for (const c of COLORS) {
-            const legal = s.phase === 'reveal' && s.toAct === p && s.supply[c]!.length > 0;
+            const legal = s.phase === 'reveal' && s.toAct === p && s.supply[c].length > 0;
             if (!legal) illegal.push({ type: 'reveal', player: p, color: c });
           }
           for (const tile of ALL_TILES) {
@@ -145,7 +145,7 @@ describe('properties on random play', () => {
         for (const me of active(s)) {
           const hand = s.hands[me]!;
           hand.forEach((mine, slot) => {
-            s.supply[color(mine)]!.forEach((theirs, at) => {
+            s.supply[color(mine)].forEach((theirs) => {
               const swapped = hand.map((n, i) => (i === slot ? theirs : n)) as unknown as Hand;
               const ascending = swapped.every((n, i) => i === 0 || n > swapped[i - 1]!);
               const sameAnswers = s.clues[me]!.every(
@@ -158,8 +158,8 @@ describe('properties on random play', () => {
               const other: GameState = {
                 ...s,
                 hands: s.hands.map((h, p) => (p === me ? swapped : h)),
-                supply: s.supply.map((pile, c) =>
-                  c === color(mine) ? pile.map((n, i): Tile => (i === at ? mine : n)) : pile,
+                supply: mapFive(s.supply, (pile) =>
+                  pile.map((n): Tile => (n === theirs ? mine : n)),
                 ),
               };
               expect(viewFor(other, me)).toEqual(viewFor(s, me));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type TableSetup, checkSetup } from '../engine/table';
-import { COLORS, playerIds, toHand } from '../engine/tiles';
+import { COLORS, playerIds, toFive, toHand } from '../engine/tiles';
 import type { Color, PlayerId, Tile } from '../engine/types';
 import { Choice } from './Choice';
 import { NumberPicker } from './NumberPicker';
@@ -66,12 +66,13 @@ export function TableSetupForm({
     const opponents = playerIds(count)
       .filter((p) => p !== ME)
       .map((p) => ({ p, numbers: hands[p] ?? [] }));
-    if (pool.length !== 5 || opponents.some((o) => o.numbers.length !== 5)) return null;
+    const myColors = toFive(colors);
+    if (!myColors || pool.length !== 5 || opponents.some((o) => o.numbers.length !== 5)) return null;
     return {
       players: names,
       me: ME,
       first,
-      myColors: colors,
+      myColors,
       hands: Object.fromEntries(opponents.map((o) => [o.p, toHand(o.numbers)])),
       pool,
     };

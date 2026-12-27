@@ -12,7 +12,7 @@ import {
   tableView,
 } from './table';
 import { type PlayedGame, active, arbGame, playRandomly } from './testing';
-import { color } from './tiles';
+import { color, mapFive } from './tiles';
 import type { Action, PlayerId } from './types';
 import { viewFor } from './view';
 
@@ -25,7 +25,7 @@ function observe(game: PlayedGame, me: PlayerId): { setup: TableSetup; events: T
     players: s.hands.map((_, p) => `P${p}`),
     me,
     first: s.toAct!,
-    myColors: s.hands[me]!.map(color),
+    myColors: mapFive(s.hands[me]!, color),
     hands: Object.fromEntries(s.hands.flatMap((h, p) => (p === me ? [] : [[p, h]]))),
     pool: s.pool,
   };

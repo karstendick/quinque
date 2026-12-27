@@ -1,8 +1,8 @@
 import { must } from './must';
 import { makeRng, pick, shuffle } from './rng';
 import { RuleError, checkAction, legalMoves, nextPlayer } from './rules';
-import { ALL_TILES, COLORS, answer, color, playerIds, toHand } from './tiles';
-import type { Action, AskAction, Clue, Hand, Phase, PlayerCount, PlayerId, RevealAction, Tile } from './types';
+import { ALL_TILES, COLORS, answer, color, mapFive, playerIds, toHand } from './tiles';
+import type { Action, AskAction, Clue, Five, Hand, Phase, PlayerCount, PlayerId, RevealAction, Tile } from './types';
 import { viewFor } from './view';
 
 export interface GameConfig {
@@ -13,7 +13,7 @@ export interface GameConfig {
 /** The whole truth, including hidden tiles. Only the store and review.ts may use it. */
 export interface GameState {
   readonly hands: readonly Hand[];
-  readonly supply: readonly (readonly Tile[])[]; // by color, next tile first
+  readonly supply: Five<readonly Tile[]>; // by color, next tile first
   readonly pool: readonly Tile[];
   readonly clues: readonly (readonly Clue[])[]; // by player
   readonly phase: Phase;
@@ -25,7 +25,7 @@ export interface GameState {
 
 export function newGame(seed: number, config: GameConfig): GameState {
   const rng = makeRng(seed);
-  const piles = COLORS.map((c) =>
+  const piles = mapFive(COLORS, (c) =>
     shuffle(
       rng,
       ALL_TILES.filter((n) => color(n) === c),
@@ -37,11 +37,11 @@ export function newGame(seed: number, config: GameConfig): GameState {
   if (!(config.players >= 2 && config.players <= 4) || first >= config.players) {
     throw new RuleError('not-a-player', 'Invalid game setup.');
   }
-  const deal = (at: number) => piles.map((pile) => must(pile[at]));
+  const deal = (at: number) => mapFive(piles, (pile) => must(pile[at]));
   return {
     hands: Array.from({ length: config.players }, (_, p) => toHand(deal(p))),
     pool: deal(config.players),
-    supply: piles.map((pile) => pile.slice(config.players + 1)),
+    supply: mapFive(piles, (pile) => pile.slice(config.players + 1)),
     clues: Array.from({ length: config.players }, () => []),
     phase: 'reveal',
     toAct: first,
@@ -66,10 +66,10 @@ export function apply(state: GameState, action: Action): GameState {
 
   switch (action.type) {
     case 'reveal': {
-      const [top, ...rest] = must(state.supply[action.color]);
+      const [top, ...rest] = state.supply[action.color];
       return {
         ...state,
-        supply: state.supply.map((pile, c) => (c === action.color ? rest : pile)),
+        supply: mapFive(COLORS, (c) => (c === action.color ? rest : state.supply[c])),
         pool: [...state.pool, must(top)],
         phase: 'ask',
       };
