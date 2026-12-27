@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { must } from './must';
-import { nextPlayer, seatsAfter } from './rules';
+import { nextPlayer, turnOrder } from './rules';
 import { ALL_TILES, color, playerIds, toHand } from './tiles';
 
 describe('typed helpers', () => {
@@ -13,8 +13,8 @@ describe('typed helpers', () => {
   });
   it('list players in seat and turn order', () => {
     expect(playerIds(3)).toEqual([0, 1, 2]);
-    expect(seatsAfter(1, 4)).toEqual([2, 3, 0, 1]);
-    expect(seatsAfter(2, 3)).toEqual([0, 1, 2]);
+    expect(turnOrder(1, 4)).toEqual([1, 2, 3, 0]);
+    expect(turnOrder(2, 3)).toEqual([2, 0, 1]);
     expect(nextPlayer(1, 4, [2, 3])).toBe(0);
     expect(nextPlayer(1, 2, [0])).toBe(1);
   });
