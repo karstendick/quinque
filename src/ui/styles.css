@@ -736,6 +736,9 @@ dialog::backdrop {
   font-weight: 600;
   padding-left: calc(11 * var(--u));
 }
+.opponent-name:has(small) {
+  min-width: calc(76 * var(--u)); /* room for the number of hands left */
+}
 .opponent-text {
   max-width: 100%;
   overflow: hidden;
@@ -757,8 +760,10 @@ dialog::backdrop {
 .opponent-tiles {
   display: flex;
   gap: calc(2 * var(--u));
+  min-width: 0;
 }
 .opponent-tiles .tile {
+  min-width: 0;
   width: calc(27 * var(--u));
   height: calc(28 * var(--u));
   font-size: calc(14 * var(--u));
