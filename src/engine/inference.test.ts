@@ -84,7 +84,9 @@ describe('candidates', () => {
         for (const p of active(s)) {
           const view = viewFor(s, p);
           const out = visibleTiles(view);
-          for (const w of view.wrongGuesses) for (const n of w.numbers) out.add(n);
+          for (const w of view.wrongGuesses)
+            for (const n of w.numbers)
+              out.add(n);
           let all: number[][] = [[]];
           for (const k of view.myColors) {
             all = all.flatMap((h) =>
@@ -115,8 +117,10 @@ describe('candidates', () => {
         // Some players may have dropped out along the way.
         const quitter = pick(rng, active(s));
         const numbers = config.players > 2 ? wrongDeclaration(s, quitter, rng) : null;
-        if (numbers) s = apply(s, { type: 'declare', player: quitter, numbers });
-        while (s.supply.some((pile) => pile.length > 0)) s = apply(s, pick(rng, legalActions(s)));
+        if (numbers)
+          s = apply(s, { type: 'declare', player: quitter, numbers });
+        while (s.supply.some((pile) => pile.length > 0))
+          s = apply(s, pick(rng, legalActions(s)));
         for (const p of active(s)) {
           const c = candidatesFor(viewFor(s, p));
           expect(c.count).toBe(1);
@@ -162,7 +166,8 @@ describe('scoring', () => {
       fc.property(arbGame, (g) => {
         const s = last(playRandomly({ ...g, steps: 8 + (g.steps % 12) }).states);
         const p = active(s)[0] as PlayerId | undefined;
-        if (p === undefined) return;
+        if (p === undefined)
+          return;
         const view = viewFor(s, p);
         const list = candidatesFor(view);
         const all = hands(list);
@@ -172,7 +177,8 @@ describe('scoring', () => {
           let weight = 0;
           for (const t of ALL_TILES.filter((n) => color(n) === r.color && !seen.has(n))) {
             const left = all.filter((h) => !h.includes(t));
-            if (left.length === 0) continue;
+            if (left.length === 0)
+              continue;
             const best = Math.max(
               ...questionsFor([...view.pool, t]).map((q) => {
                 const sizes = new Map<string, number>();
@@ -196,7 +202,8 @@ describe('scoring', () => {
   it('scores a two-player opening reveal fast enough for a phone', () => {
     const view = viewFor(newGame(1, { players: 2, first: 0 }), 0);
     const start = performance.now();
-    for (let i = 0; i < 20; i++) scoreReveals(candidatesFor(view), view);
+    for (let i = 0; i < 20; i++)
+      scoreReveals(candidatesFor(view), view);
     // 100 ms on a mid-range phone; allow this machine a quarter of that.
     expect((performance.now() - start) / 20).toBeLessThan(25);
   });
