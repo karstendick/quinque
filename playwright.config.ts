@@ -43,6 +43,7 @@ const desktop = (name: string): Project => ({
 export default defineConfig<PhoneOptions>({
   testDir: './e2e',
   fullyParallel: true,
+  timeout: 60_000, // the longest test takes about 17 seconds on the CI machine
   forbidOnly: isCI,
   retries: 0, // a test that only passes sometimes should be seen
   workers: isCI ? 3 : undefined, // all of the CI machine's cores
