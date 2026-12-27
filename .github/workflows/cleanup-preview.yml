@@ -1,0 +1,57 @@
+name: Clean up preview
+run-name: Clean up ${{ github.event.ref }}
+
+on: delete
+
+permissions: {}
+
+jobs:
+  cleanup:
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    # Stops a deploy of the same branch, which would put the preview back.
+    concurrency:
+      group: pages-${{ github.repository }}-${{ github.event.ref }}
+      cancel-in-progress: true
+
+    env:
+      BRANCH: ${{ github.event.ref }} # untrusted text, so the script reads it from here
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Remove the preview from gh-pages
+        run: |
+          gh auth setup-git
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          if ! git ls-remote --exit-code "$url" refs/heads/gh-pages > /dev/null; then
+            echo "::notice::There is no gh-pages branch, so there is no preview to remove."
+            exit 0
+          fi
+          git clone --quiet --single-branch --branch gh-pages "$url" site
+          cd site
+
+          # deploy.yml must work out the folder name the same way.
+          folder="preview/$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-')"
+          if [ ! -d "$folder" ]; then
+            echo "::notice::This branch had no preview."
+            exit 0
+          fi
+          git rm -r --quiet "$folder"
+          git commit --quiet --message "Remove the preview of $BRANCH"
+
+          # Another branch's deploy may have pushed in the meantime.
+          for attempt in 1 2 3 4 5; do
+            if git push origin gh-pages; then
+              exit 0
+            fi
+            echo "Push $attempt failed; trying again on top of the latest gh-pages."
+            git pull --quiet --rebase origin gh-pages
+          done
+          echo "::error::Could not push to gh-pages."
+          exit 1
