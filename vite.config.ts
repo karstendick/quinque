@@ -2,6 +2,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Set to the preview's folder name when building a branch preview, and unset for the live site.
+const isPreview = Boolean(process.env.VITE_PREVIEW);
+
 export default defineConfig({
   base: './', // works from any path on any static host
   plugins: [
@@ -9,6 +12,14 @@ export default defineConfig({
     // Precaches the whole app, so it works offline after the first load.
     VitePWA({
       registerType: 'autoUpdate',
+      // Previews have no offline mode. Their worker only removes itself, and their pages don't
+      // register it, because it also deletes the live site's offline copy.
+      selfDestroying: isPreview,
+      injectRegister: isPreview ? null : 'auto',
+      workbox: {
+        // The live site's worker also covers /preview/, where it must not answer with the live app.
+        navigateFallbackDenylist: [/\/preview\//],
+      },
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
         name: 'Quinque',

@@ -1,0 +1,185 @@
+name: Deploy to GitHub Pages
+run-name: Deploy ${{ github.event.workflow_run.head_branch }}
+
+# main goes to the root of the gh-pages branch, and any other branch to preview/<branch>/.
+# CI runs on main and on pull requests, so a branch gets its preview once it has a pull request.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+# One deploy at a time per branch. Naming the repo keeps a fork's branches in groups of their own.
+concurrency:
+  group: pages-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+
+env:
+  # Branch names are untrusted text, so scripts read them from here.
+  BRANCH: ${{ github.event.workflow_run.head_branch }}
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  check:
+    # This workflow can write to the repo, so it never builds code from a fork.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      newest: ${{ steps.check.outputs.newest }}
+      preview: ${{ steps.check.outputs.preview }}
+
+    steps:
+      - name: Check that this is still the branch's newest commit
+        id: check
+        run: |
+          newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$BRANCH" | cut -f1)
+          if [ "$newest" = "$COMMIT" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The branch was deleted or has a newer commit, so there is nothing to deploy."
+          fi
+
+          # The preview's folder name. cleanup-preview.yml must work it out the same way.
+          if [ "$BRANCH" != main ]; then
+            echo "preview=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-')" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Runs the branch's own code, so it gets no write access.
+  build:
+    needs: check
+    if: needs.check.outputs.newest == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build project
+        run: npm run build
+        env:
+          VITE_PREVIEW: ${{ needs.check.outputs.preview }}
+
+      - name: Keep the build for the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read # to see when Pages has published the build
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PREVIEW: ${{ needs.check.outputs.preview }}
+
+    steps:
+      - name: Get the build
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Push the build to gh-pages
+        run: |
+          gh auth setup-git
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code "$url" refs/heads/gh-pages > /dev/null; then
+            git clone --quiet --single-branch --branch gh-pages "$url" site
+          else
+            # The first deploy creates the branch.
+            git init --quiet --initial-branch gh-pages site
+            git -C site remote add origin "$url"
+          fi
+          cd site
+
+          if [ -n "$PREVIEW" ]; then
+            folder="preview/$PREVIEW"
+            rm -rf "$folder"
+            mkdir -p "$folder"
+          else
+            folder=.
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name preview -exec rm -rf {} +
+          fi
+          cp -R ../dist/. "$folder/"
+          touch .nojekyll # serve the files as they are
+
+          git add --all
+          git diff --cached --quiet || git commit --quiet --message "Deploy $BRANCH @ ${COMMIT:0:7}"
+
+          # Another branch's deploy may have pushed in the meantime.
+          for attempt in 1 2 3 4 5; do
+            if git push origin gh-pages; then
+              exit 0
+            fi
+            echo "Push $attempt failed; trying again on top of the latest gh-pages."
+            git pull --quiet --rebase origin gh-pages
+          done
+          echo "::error::Could not push to gh-pages."
+          exit 1
+
+      # The push only updates the branch. GitHub then publishes it separately, up to a minute later.
+      - name: Wait for GitHub Pages to publish
+        working-directory: site
+        run: |
+          pushed=$(git rev-parse HEAD)
+          failures=0
+          deadline=$((SECONDS + 300))
+
+          while ((SECONDS < deadline)); do
+            if build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.status + " " + .commit'); then
+              failures=0
+              read -r status commit <<< "$build"
+              echo "The latest Pages build, ${commit:0:7}, is $status. Waiting for ${pushed:0:7}."
+
+              # Pages may skip this commit and publish a later one that includes it.
+              git fetch --quiet origin gh-pages || true
+              if git merge-base --is-ancestor "$pushed" "$commit"; then
+                case "$status" in
+                  built)
+                    echo "::notice::Published at https://karstendick.github.io/quinque/${PREVIEW:+preview/$PREVIEW/}"
+                    echo "::notice::Browsers may show the previous version for up to 10 more minutes."
+                    exit 0
+                    ;;
+                  errored)
+                    echo "::error::GitHub Pages could not publish the build."
+                    exit 1
+                    ;;
+                esac
+              fi
+            else
+              failures=$((failures + 1))
+              if ((failures == 3)); then
+                echo "::warning::Pushed to gh-pages, but could not read the Pages status. Is Pages turned on in the repo's settings?"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+
+          echo "::warning::Pushed to gh-pages, but Pages had not published it after 5 minutes."

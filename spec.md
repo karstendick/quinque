@@ -48,8 +48,8 @@ A player sees the color of each of their own slots but not its number. They see 
 
 1. **Reveal.** Choose a color with tiles left. Its top tile goes face up into the pool, which now has six tiles.
 2. **Ask.** Choose any pool tile and use it for one question about your own hand:
-   - **Categorize:** the answer is the notch, 0–5, equal to how many of your numbers are lower than the tile.
-   - **Compare:** choose one of your slots. The answer is yes if that hidden tile has the same number of dots, otherwise no. Colors need not match.
+   - **Sort it** (categorize) The answer is the notch, 0–5, equal to how many of your numbers are lower than the tile.
+   - **Same dots?** (compare) Choose one of your slots. The answer is yes if that hidden tile has the same number of dots, otherwise no. Colors need not match.
 3. The used tile moves from the pool to your stand beside its answer. It stays visible to everyone for the rest of the game.
 4. **End of turn.** Play passes clockwise.
 
@@ -315,7 +315,7 @@ Entry must keep up with a live game. An opponent’s turn needs two taps, each r
 
 | Turn | Required | Optional |
 | --- | --- | --- |
-| Opponent’s | Tile revealed, then tile used | The question: categorize, or compare with which slot |
+| Opponent’s | Tile revealed, then tile used | The question: sort the tile, or same dots as which slot |
 | User’s own | Tile revealed, tile used, question, answer | None |
 
 - An opponent’s question says nothing about the user’s hand, so skipping it never weakens the user’s own deductions. The tile still counts as visible.
@@ -398,9 +398,17 @@ The table companion uses the same number board to enter tiles.
 
 ### Asking a question
 
-1. Tap a pool tile to select it. Valid targets light up.
-2. Tap any notch to categorize, or one of your tiles to compare. Tapping any notch means the same thing, since the answer decides the notch.
-3. Confirm in the column beside the board, where Coach shows the question’s rating.
+1. Tap a pool tile to select it. The column beside the board asks how to use it.
+2. Choose one:
+   - **Sort it** finds its place among your five tiles.
+   - **Same dots?** compares it with one of your tiles. Your five tiles light up; tap the one to compare. Tapping one of them right after the pool tile is a shortcut for this choice.
+3. Confirm with Ask in the same column, where Coach shows the question’s rating.
+
+Notches only show answers; tapping one never asks a question. After the answer, the tile moves to its notch, which stays highlighted until the next move.
+
+Until they confirm, the player can switch between the two choices, pick another pool tile, or cancel by tapping the same pool tile again or pressing Escape.
+
+Use “Sort it” and “Same dots?” as the wording everywhere the player sees them, including hints, the log and the review. “Categorize” and “compare” are names for the code and this document. The companion works the same way on the user’s own turn, with “Enter answer” in place of Ask.
 
 Tapping only; do not require dragging.
 
