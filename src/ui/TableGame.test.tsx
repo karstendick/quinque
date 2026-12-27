@@ -32,7 +32,7 @@ function open(events: TableEvent[] = [], assist = 2) {
   localStorage.setItem('quinque.table', JSON.stringify(toTableSave(session)));
   localStorage.setItem('quinque.settings', JSON.stringify({ assist }));
   render(<App />);
-  click(button(/Resume table game/));
+  click(button(/Resume table game|Review last table game/));
 }
 
 beforeEach(() => localStorage.clear());
@@ -145,6 +145,21 @@ describe('a table game', () => {
     expect(screen.queryByText(/hands left/)).toBeNull();
     click(button('Find the mistake'));
     expect(screen.getByText(/all five numbers are lower than 1/)).toBeTruthy();
+  });
+});
+
+describe('table review', () => {
+  it('gives exact opponent counts once the user enters their numbers', () => {
+    open([
+      { type: 'reveal', player: 1, tile: 30 },
+      { type: 'theirQuestion', player: 1, tile: 21, question: { kind: 'categorize', tile: 21 } },
+      { type: 'declare', player: 2, correct: true, numbers: null, trusted: false },
+    ]);
+    expect(screen.getByRole('heading', { name: 'Raj won' })).toBeTruthy();
+    expect(screen.getAllByText(/^at most/).length).toBeGreaterThan(0);
+    for (const n of [3, 20, 27, 39, 41])
+      click(number(n));
+    expect(screen.queryByText(/^at most/)).toBeNull();
   });
 });
 

@@ -10,7 +10,7 @@ export interface GameConfig {
   readonly first: PlayerId | 'random';
 }
 
-/** The whole truth, including hidden tiles. Only the store and review.ts may use it. */
+/** The whole truth, including hidden tiles. Only the store and reviewSolo.ts may use it. */
 export interface GameState {
   readonly hands: readonly Hand[];
   readonly supply: Five<readonly Tile[]>; // by color, next tile first

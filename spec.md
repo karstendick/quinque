@@ -83,17 +83,19 @@ A pure TypeScript engine holds all rules and reasoning. React only renders a pla
 
 ```text
 src/engine/
-  tiles.ts        color, dots
-  rng.ts          seeded generator and shuffle
-  game.ts         newGame, legalActions, apply
-  view.ts         viewFor(state, player)
-  candidates.ts   hands consistent with a view
-  questions.ts    scoring questions and reveals
-  bots.ts         chooseAction(view, level, rng)
-  coach.ts        deductions, explanations, hints
-  table.ts        physical-game log to PlayerView
-  review.ts       replay a finished game and score it
-src/ui/           React components, storage, bot pacing
+  tiles.ts          color, dots
+  rng.ts            seeded generator and shuffle
+  game.ts           newGame, legalActions, apply
+  view.ts           viewFor(state, player)
+  candidates.ts     hands consistent with a view
+  questions.ts      scoring questions and reveals
+  bots.ts           chooseAction(view, level, rng)
+  coach.ts          deductions, explanations, hints
+  table.ts          physical-game log to PlayerView
+  reviewScoring.ts  score a finished game from one player's views
+  reviewSolo.ts     replay a solo game for scoring
+  reviewTable.ts    replay a physical game for scoring
+src/ui/             React components, storage, bot pacing
 ```
 
 ### Core types
@@ -143,7 +145,7 @@ interface PlayerView {
 1. `apply(state, action)` is pure and rejects illegal actions with a typed error.
 2. All rules randomness happens in `newGame(seed, config)`. After the shuffle, a game is fully determined by its seed, config and action list. A seed is a whole number from 0 to 2³² − 1.
 3. `PlayerView` never contains the order of the supply or the seed, and has the player’s own numbers only once they are eliminated or the game is over. The seed would reveal every tile.
-4. Bots, coach and UI accept only a `PlayerView`. Enforce this with an ESLint import restriction so they cannot import `GameState`. The exceptions are the store that owns the state and `review.ts`.
+4. Bots, coach and UI accept only a `PlayerView`. Enforce this with an ESLint import restriction so they cannot import `GameState`. The exceptions are the store that owns the state and `reviewSolo.ts`.
 5. `src/engine` imports nothing from React, the DOM or `src/ui`.
 6. A bot’s random choices use its own generator. Never derive it from the deal’s generator.
 

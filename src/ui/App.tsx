@@ -1,16 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { CopyDealLink } from './CopyDealLink';
 import { Game } from './Game';
+import { ReviewScreen } from './ReviewScreen';
 import { Setup, type SetupDefaults } from './Setup';
 import { TableGame } from './TableGame';
+import { TableReview } from './TableReview';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
 import type { Level } from '../engine/bots';
 import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
-import { useSoloGame } from './store';
+import { type SoloGame, useSoloGame } from './store';
 import { useTableGame } from './tableStore';
 
-type Screen = 'start' | 'setup' | 'game' | 'table' | 'table-setup' | 'table-edit';
+type Screen =
+  | 'start'
+  | 'setup'
+  | 'game'
+  | 'review'
+  | 'table'
+  | 'table-setup'
+  | 'table-edit'
+  | 'table-review';
+
+function SoloReview({
+  game,
+  onBack,
+  onAgain,
+}: {
+  game: SoloGame;
+  onBack: () => void;
+  onAgain: () => void;
+}) {
+  const review = useMemo(() => game.review(), [game]);
+  const { winner, me } = game.view;
+  const result =
+    winner === null ? 'You are out' : winner === me ? 'You won' : `${game.names[winner]} won`;
+  return (
+    <ReviewScreen
+      review={review}
+      names={game.names}
+      result={result}
+      maxAssist={game.maxAssist}
+      onBack={onBack}
+      onAgain={onAgain}
+    >
+      <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
+    </ReviewScreen>
+  );
+}
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('start');
@@ -53,6 +91,22 @@ export function App() {
         onSettings={updateSettings}
         onLeave={() => setScreen('start')}
         onAgain={setUp}
+        onReview={() => setScreen('review')}
+      />
+    );
+  }
+  if (screen === 'review' && solo.game) {
+    return (
+      <SoloReview game={solo.game} onBack={() => setScreen('game')} onAgain={() => setUp(null)} />
+    );
+  }
+  if (screen === 'table-review' && table.session) {
+    return (
+      <TableReview
+        session={table.session}
+        store={table}
+        onBack={() => setScreen('table')}
+        onAgain={() => setScreen('table-setup')}
       />
     );
   }
@@ -82,6 +136,7 @@ export function App() {
         onSettings={updateSettings}
         onLeave={() => setScreen('start')}
         onNew={() => setScreen('table-setup')}
+        onReview={() => setScreen('table-review')}
         onEditSetup={() => setScreen('table-edit')}
       />
     );
@@ -116,6 +171,8 @@ export function App() {
       badLink={badLink}
       onNew={() => setUp(null)}
       onResume={() => setScreen('game')}
+      onReview={() => setScreen('review')}
+      onReviewTable={table.replay?.view.phase === 'over' ? () => setScreen('table-review') : null}
     />
   );
 }

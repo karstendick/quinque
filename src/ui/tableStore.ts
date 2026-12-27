@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { Assist } from '../engine/coach';
+import { fitsTable } from '../engine/reviewTable';
 import {
   type TableEvent,
   type TableReplay,
@@ -7,7 +8,7 @@ import {
   checkSetup,
   replayTable,
 } from '../engine/table';
-import type { PlayerId } from '../engine/types';
+import type { Hand, PlayerId } from '../engine/types';
 import { playerIds, toFive } from '../engine/tiles';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import {
@@ -32,6 +33,8 @@ export interface TableSession {
   readonly events: readonly TableEvent[];
   readonly notes: Notes;
   readonly maxAssist: Assist;
+  /** The user's own numbers, entered after the game for an exact review. */
+  readonly myNumbers?: Hand | null;
   /** Earlier versions of the log, for undo. Not saved. */
   readonly past?: readonly Pick<TableSession, 'setup' | 'events'>[];
 }
@@ -43,6 +46,7 @@ export type TableAction =
   | { type: 'remove'; index: number }
   | { type: 'undo' }
   | { type: 'setup'; setup: TableSetup }
+  | { type: 'my-numbers'; numbers: Hand | null }
   | { type: 'notes'; notes: Notes }
   | { type: 'assist'; level: Assist };
 
@@ -75,6 +79,8 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
     }
     case 'setup':
       return changed({ setup: a.setup });
+    case 'my-numbers':
+      return { ...s, myNumbers: a.numbers };
     case 'notes':
       return { ...s, notes: a.notes };
     case 'assist':
@@ -84,12 +90,13 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
   }
 }
 
-export const toTableSave = ({ setup, events, notes, maxAssist }: TableSession) => ({
+export const toTableSave = ({ setup, events, notes, maxAssist, myNumbers }: TableSession) => ({
   version: SAVE_VERSION,
   setup,
   events,
   notes,
   maxAssist,
+  ...(myNumbers ? { myNumbers } : {}),
 });
 
 function parseName(x: unknown): string {
@@ -128,12 +135,16 @@ export function parseTableSave(raw: unknown): TableSession {
   const r = parseRecord(raw);
   if (r.version !== SAVE_VERSION)
     throw new Error('Unknown save version');
+  const setup = parseSetup(r.setup);
+  // Events that clash are fine: the user may have stopped halfway through a correction.
+  const events = parseList(r.events).map(parseTableEvent);
+  const myNumbers = r.myNumbers === undefined ? null : parseHand(r.myNumbers);
   return {
-    setup: parseSetup(r.setup),
-    // Events that clash are fine: the user may have stopped halfway through a correction.
-    events: parseList(r.events).map(parseTableEvent),
+    setup,
+    events,
     notes: parseNotes(r.notes),
     maxAssist: parseAssist(r.maxAssist),
+    ...(myNumbers && fitsTable(setup, events, myNumbers) ? { myNumbers } : {}),
   };
 }
 

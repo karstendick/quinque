@@ -200,3 +200,44 @@ describe('assist', () => {
     expect(button('Ask')).toBeTruthy();
   });
 });
+
+describe('review', () => {
+  it('opens after a game and survives a reload', () => {
+    startGame();
+    // A legal but wrong guess against one bot ends the game at once.
+    const legal = () => {
+      const cells = screen.getAllByRole('button').filter((b) => b.classList.contains('cell'));
+      const open = cells.filter((b) => !/ruled out/.test(b.getAttribute('aria-label')!));
+      const colors = screen
+        .getAllByRole('button', { name: /^Tile \d,/ })
+        .map((b) => /^Tile \d, (\w+)/.exec(b.getAttribute('aria-label')!)![1]!);
+      let low = 0;
+      return colors.map((c) => {
+        const cell = open.find((b) => {
+          const [n, name] = b.getAttribute('aria-label')!.split(', ');
+          return name === c && Number(n) > low;
+        })!;
+        low = Number(cell.getAttribute('aria-label')!.split(',')[0]);
+        return cell;
+      });
+    };
+    click(button(/^Reveal red/));
+    const cells = legal();
+    click(button('Declare'));
+    cells.forEach(click);
+    click(button('Confirm'));
+    click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Declare' }));
+    expect(screen.getAllByText(/Bot 1 wins/).length).toBeGreaterThan(0);
+    click(button('Review'));
+    expect(screen.getByRole('heading', { name: 'Bot 1 won' })).toBeTruthy();
+    expect(screen.getByText(/You guessed in round 1/)).toBeTruthy();
+    expect(screen.getByText('Bookkeeping')).toBeTruthy();
+    expect(screen.getByText('No question this turn')).toBeTruthy();
+    expect(button('Copy link to this deal')).toBeTruthy();
+    cleanup();
+    render(<App />);
+    expect(screen.queryByRole('button', { name: /Resume/ })).toBeNull();
+    click(button('Review last game'));
+    expect(screen.getByRole('heading', { name: 'Bot 1 won' })).toBeTruthy();
+  });
+});
