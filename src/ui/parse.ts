@@ -1,6 +1,7 @@
 import { ASSIST, type Assist } from '../engine/coach';
-import { ALL_TILES, COLORS, PLAYER_COUNTS, SLOTS, isTile, playerIds, toHand } from '../engine/tiles';
-import type { Action, Color, Hand, PlayerCount, PlayerId, Question, Tile } from '../engine/types';
+import type { TableEvent } from '../engine/table';
+import { ALL_TILES, COLORS, NOTCHES, PLAYER_COUNTS, SLOTS, isTile, playerIds, toHand } from '../engine/tiles';
+import type { Action, Clue, Color, Hand, PlayerCount, PlayerId, Question, Tile } from '../engine/types';
 
 /** Turns saved JSON into typed values, one checked field at a time. Each throws on bad data. */
 
@@ -27,6 +28,7 @@ export function parseOption<T>(options: readonly T[], x: unknown): T {
   return found;
 }
 
+export const parseBoolean = (x: unknown): boolean => parseOption([true, false], x);
 export const parseTile = (x: unknown): Tile => parseOption(ALL_TILES, x);
 export const parseColor = (x: unknown): Color => parseOption(COLORS, x);
 export const parsePlayer = (x: unknown): PlayerId => parseOption(playerIds(4), x);
@@ -63,5 +65,50 @@ export function parseAction(x: unknown): Action {
       return { type: 'ask', player, question: parseQuestion(a.question) };
     case 'declare':
       return { type: 'declare', player, numbers: parseHand(a.numbers) };
+  }
+}
+
+export function parseClue(x: unknown): Clue {
+  const c = parseRecord(x);
+  const tile = parseTile(c.tile);
+  switch (parseOption(['categorize', 'compare', 'unknown'] as const, c.kind)) {
+    case 'categorize':
+      return { kind: 'categorize', tile, notch: parseOption(NOTCHES, c.notch) };
+    case 'compare':
+      return {
+        kind: 'compare',
+        tile,
+        slot: parseOption(SLOTS, c.slot),
+        same: parseBoolean(c.same),
+      };
+    case 'unknown':
+      return { kind: 'unknown', tile };
+  }
+}
+
+export function parseTableEvent(x: unknown): TableEvent {
+  const e = parseRecord(x);
+  const type = parseOption(['reveal', 'myClue', 'theirQuestion', 'declare'] as const, e.type);
+  if (type === 'myClue')
+    return { type, clue: parseClue(e.clue) };
+  const player = parsePlayer(e.player);
+  switch (type) {
+    case 'reveal':
+      return { type, player, tile: parseTile(e.tile) };
+    case 'theirQuestion':
+      return {
+        type,
+        player,
+        tile: parseTile(e.tile),
+        question: e.question === null ? null : parseQuestion(e.question),
+      };
+    case 'declare':
+      return {
+        type,
+        player,
+        correct: parseBoolean(e.correct),
+        numbers: e.numbers === null ? null : parseHand(e.numbers),
+        trusted: parseBoolean(e.trusted),
+      };
   }
 }

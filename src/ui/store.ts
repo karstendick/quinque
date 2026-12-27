@@ -5,9 +5,10 @@ import { type GameConfig, type GameState, apply, newGame } from '../engine/game'
 import { must } from '../engine/must';
 import { type Rng, isSeed, makeRng } from '../engine/rng';
 import { RuleError, turnOrder } from '../engine/rules';
-import { isTile, playerIds } from '../engine/tiles';
-import type { Action, Color, Hand, PlayerId, PlayerView, Question, Tile } from '../engine/types';
+import { playerIds } from '../engine/tiles';
+import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
+import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import {
   parseAction,
   parseAssist,
@@ -31,12 +32,6 @@ const SAVE_VERSION = 1;
 export interface SoloConfig extends GameConfig {
   readonly levels: readonly Level[]; // one per bot, starting with player 1
 }
-
-export interface Notes {
-  readonly crossed: readonly Tile[];
-  readonly answers: readonly (Tile | null)[]; // by slot
-}
-export const EMPTY_NOTES: Notes = { crossed: [], answers: [null, null, null, null, null] };
 
 export interface LogEntry {
   readonly player: PlayerId;
@@ -175,17 +170,6 @@ export const toSave = (s: Session): SavedGame => ({
   notes: s.notes,
   maxAssist: s.maxAssist,
 });
-
-function parseNotes(raw: unknown): Notes {
-  const r = parseRecord(raw);
-  const answers = parseList(r.answers);
-  if (answers.length !== 5)
-    throw new Error('Unreadable notes');
-  return {
-    crossed: parseList(r.crossed).filter(isTile),
-    answers: answers.map((n) => (isTile(n) ? n : null)),
-  };
-}
 
 function parseConfig(raw: unknown): SoloConfig {
   const c = parseRecord(raw);

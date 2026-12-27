@@ -3,6 +3,7 @@ import type { Clue, Color, Five, Hand, Notch, PlayerCount, PlayerId, Question, S
 export const TILE_COUNT = 60;
 export const COLORS: Five<Color> = [0, 1, 2, 3, 4];
 export const SLOTS: Five<Slot> = [0, 1, 2, 3, 4];
+export const NOTCHES: readonly Notch[] = [0, 1, 2, 3, 4, 5];
 export const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
 export const ALL_TILES: readonly Tile[] = Array.from({ length: TILE_COUNT }, (_, i) => i + 1);
 

@@ -2,7 +2,8 @@ import type { Level } from '../engine/bots';
 import type { Assist, Reason } from '../engine/coach';
 import type { ScoredQuestion } from '../engine/questions';
 import { must } from '../engine/must';
-import { color, dots, playerIds } from '../engine/tiles';
+import type { TableEvent, TableSetup } from '../engine/table';
+import { answer, color, dots, playerIds } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
 const COLOR_NAMES: Readonly<Record<Color, string>> = {
@@ -82,7 +83,7 @@ export function ordinal(n: number): string {
 
 /** Why a number is crossed out, in one sentence. */
 export function reasonText(n: Tile, why: Reason, names: readonly string[], me: PlayerId): string {
-  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(must(names[p])));
+  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(nameOf(names, p)));
   switch (why.kind) {
     case 'pool':
       return `${n} is in the pool.`;
@@ -101,6 +102,30 @@ export function reasonText(n: Tile, why: Reason, names: readonly string[], me: P
   }
 }
 
+/** One entry in the companion's log, in a sentence. */
+export function eventText(e: TableEvent, setup: TableSetup): string {
+  const name = (p: PlayerId) => nameOf(setup.players, p);
+  switch (e.type) {
+    case 'reveal':
+      return `${name(e.player)} revealed ${colorName(color(e.tile))} ${e.tile}.`;
+    case 'myClue':
+      return clueLogText('You', e.clue);
+    case 'theirQuestion': {
+      const hand = setup.hands[e.player];
+      const clue: Clue =
+        e.question && hand ? answer(hand, e.question) : { kind: 'unknown', tile: e.tile };
+      return clueLogText(name(e.player), clue);
+    }
+    case 'declare': {
+      const what = e.numbers ? `declared ${e.numbers.join(', ')}` : 'declared';
+      const ruled = e.numbers && e.trusted && !e.correct && e.player !== setup.me;
+      return `${name(e.player)} ${what}. ${e.correct ? 'Right!' : 'Wrong, so out of the game.'}${ruled ? ' Ruled out for your hand.' : ''}`;
+    }
+  }
+}
+
+/** A player's name, from a list in seat order. */
+export const nameOf = (names: readonly string[], p: PlayerId): string => must(names[p]);
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);
 export const soloName = (p: PlayerId): string => (p === 0 ? 'You' : `Bot ${p}`);
 export const soloNames = (players: number): string[] => playerIds(players).map(soloName);
