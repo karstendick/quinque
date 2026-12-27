@@ -1,4 +1,3 @@
-import { APP_NAME } from './appName';
 import { COLORS } from '../engine/tiles';
 import { Pips } from './Tile';
 import type { SavedSummary } from './store';
@@ -33,7 +32,7 @@ export function Start({
           </span>
         ))}
       </div>
-      <h1>{APP_NAME}</h1>
+      <h1>Quinque</h1>
       <p className="lede">
         Everyone can see your five numbers except you. Work them out before anyone else does.
       </p>
