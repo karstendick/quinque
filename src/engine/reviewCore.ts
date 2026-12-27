@@ -1,7 +1,7 @@
 import { candidatesFor } from './candidates';
 import { adviseReveal, rateQuestions, sameQuestion } from './coach';
 import { must } from './must';
-import { opponentCandidates, runTable } from './table';
+import { opponentCandidates, replayTable } from './table';
 import type { TableEvent, TableSetup } from './table';
 import { color, playerIds } from './tiles';
 import type { Clue, Color, Hand, PlayerId, PlayerView, Question, Tile } from './types';
@@ -155,7 +155,7 @@ export function reviewFrames(
 
 /** Whether these could be the user's numbers, given everything in the log. */
 export function fitsTable(setup: TableSetup, events: readonly TableEvent[], hand: Hand): boolean {
-  const { data } = candidatesFor(runTable(setup, events).view);
+  const { data } = candidatesFor(replayTable(setup, events).view);
   for (let i = 0; i < data.length; i += 5)
     if (hand.every((n, s) => data[i + s] === n))
       return true;
@@ -171,13 +171,13 @@ export function reviewTable(
   events: readonly TableEvent[],
   myNumbers: Hand | null,
 ): Review {
-  const { error } = runTable(setup, events);
+  const { error } = replayTable(setup, events);
   const log = error ? events.slice(0, error.index) : events;
-  const start = runTable(setup, []).view;
+  const start = replayTable(setup, []).view;
   const frames: Frame[] = [];
   let before = start;
   for (const [i, e] of log.entries()) {
-    const after = runTable(setup, log.slice(0, i + 1)).view;
+    const after = replayTable(setup, log.slice(0, i + 1)).view;
     frames.push({
       type: e.type === 'reveal' || e.type === 'declare' ? e.type : 'ask',
       player: e.type === 'myClue' ? setup.me : e.player,

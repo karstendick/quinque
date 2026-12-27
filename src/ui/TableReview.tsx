@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { fitsTable, reviewTable } from '../engine/reviewCore';
 import { visibleTiles } from '../engine/rules';
-import { type TableRun, runTable } from '../engine/table';
+import { type TableReplay, replayTable } from '../engine/table';
 import { toHand } from '../engine/tiles';
 import type { Tile } from '../engine/types';
 import { NumberPicker } from './NumberPicker';
 import { ReviewScreen } from './ReviewScreen';
 import type { TableGameStore, TableSession } from './tableStore';
 
-const winner = (run: TableRun, names: readonly string[]): string =>
-  run.view.winner === null
+const winner = (replay: TableReplay, names: readonly string[]): string =>
+  replay.view.winner === null
     ? 'Game not finished'
-    : run.view.winner === run.view.me
+    : replay.view.winner === replay.view.me
       ? 'You won'
-      : `${names[run.view.winner]} won`;
+      : `${names[replay.view.winner]} won`;
 
 export function TableReview({
   session,
@@ -31,7 +31,7 @@ export function TableReview({
     () => reviewTable(setup, events, myNumbers),
     [setup, events, myNumbers],
   );
-  const run = useMemo(() => runTable(setup, events), [setup, events]);
+  const replay = useMemo(() => replayTable(setup, events), [setup, events]);
   const [picked, setPicked] = useState<readonly Tile[]>(myNumbers ?? []);
   const hand = picked.length === 5 ? toHand(picked) : null;
   const fits = hand && fitsTable(setup, events, hand);
@@ -40,7 +40,7 @@ export function TableReview({
     <ReviewScreen
       review={review}
       names={setup.players}
-      result={winner(run, setup.players)}
+      result={winner(replay, setup.players)}
       maxAssist={session.maxAssist}
       onBack={onBack}
       onAgain={onAgain}
@@ -54,7 +54,7 @@ export function TableReview({
         <NumberPicker
           label="Your own numbers"
           picked={picked}
-          disabled={visibleTiles(run.view)}
+          disabled={visibleTiles(replay.view)}
           onChange={(next) => {
             setPicked(next);
             const full = next.length === 5 ? toHand(next) : null;
