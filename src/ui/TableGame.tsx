@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
 import { must } from '../engine/must';
 import { isPlaying, visibleTiles } from '../engine/rules';
-import { type TableEvent, type TableRun, opponentCandidates, runTable, suspects } from '../engine/table';
+import { type TableEvent, type TableReplay, opponentCandidates, replayTable, suspects } from '../engine/table';
 import { color, playerIds } from '../engine/tiles';
 import type { PlayerId, PlayerView } from '../engine/types';
 import { Board } from './Board';
@@ -46,7 +46,7 @@ type Open =
 /** Follows a physical game: the user enters what happens, and the app reasons from their seat. */
 export function TableGame({
   session,
-  run,
+  replay,
   store,
   settings,
   onSettings,
@@ -55,7 +55,7 @@ export function TableGame({
   onEditSetup,
 }: {
   session: TableSession;
-  run: TableRun;
+  replay: TableReplay;
   store: TableGameStore;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -66,11 +66,11 @@ export function TableGame({
   const { setup, events, notes } = session;
   const { dispatch, turn } = store;
   const names = setup.players;
-  const { error } = run;
+  const { error } = replay;
   const view = useMemo(
     (): PlayerView =>
-      turn !== null && run.view.phase === 'reveal' ? { ...run.view, toAct: turn } : run.view,
-    [run, turn],
+      turn !== null && replay.view.phase === 'reveal' ? { ...replay.view, toAct: turn } : replay.view,
+    [replay, turn],
   );
   const me = view.me;
 
@@ -497,7 +497,7 @@ export function TableGame({
         <EditEventDialog
           event={editing}
           names={names}
-          before={runTable(setup, events.slice(0, open.index)).view}
+          before={replayTable(setup, events.slice(0, open.index)).view}
           onClose={() => setOpen({ kind: 'history' })}
           onSave={(event) => change({ type: 'replace', index: open.index, event })}
         />

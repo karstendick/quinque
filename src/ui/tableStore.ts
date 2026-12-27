@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { Assist } from '../engine/coach';
 import {
   type TableEvent,
-  type TableRun,
+  type TableReplay,
   type TableSetup,
   checkSetup,
-  runTable,
+  replayTable,
 } from '../engine/table';
 import type { PlayerId } from '../engine/types';
 import { playerIds, toFive } from '../engine/tiles';
@@ -60,7 +60,7 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
     case 'add': {
       // An entry that cannot follow the log, such as a second tap, is dropped.
       const events = [...s.events, a.event];
-      return runTable(s.setup, events).error ? s : changed({ events });
+      return replayTable(s.setup, events).error ? s : changed({ events });
     }
     case 'replace':
       return changed({ events: s.events.map((e, i) => (i === a.index ? a.event : e)) });
@@ -78,7 +78,7 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
     case 'notes':
       return { ...s, notes: a.notes };
     case 'assist':
-      return a.level > s.maxAssist && runTable(s.setup, s.events).view.phase !== 'over'
+      return a.level > s.maxAssist && replayTable(s.setup, s.events).view.phase !== 'over'
         ? { ...s, maxAssist: a.level }
         : s;
   }
@@ -151,7 +151,7 @@ function loadSaved(): { session: TableSession | null; discarded: boolean } {
 
 export interface TableGameStore {
   readonly session: TableSession | null;
-  readonly run: TableRun | null;
+  readonly replay: TableReplay | null;
   readonly discarded: boolean;
   start(setup: TableSetup): void;
   dispatch(action: TableAction): void;
@@ -172,12 +172,12 @@ export function useTableGame(): TableGameStore {
 
   const setup = session?.setup;
   const events = session?.events;
-  const run = useMemo(() => (setup && events ? runTable(setup, events) : null), [setup, events]);
+  const replay = useMemo(() => (setup && events ? replayTable(setup, events) : null), [setup, events]);
   const turn = override && override.at === events ? override.player : null;
 
   return {
     session,
-    run,
+    replay,
     discarded: initial.discarded,
     start: useCallback((next: TableSetup) => {
       dispatch({
