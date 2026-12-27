@@ -172,3 +172,87 @@ dialog .dent { background: var(--panel); }
 [data-stand='a'] .stand.mock .slot.has-front:has(.differs) .tile-number { font-size: inherit; }
 [data-stand='a'] .stand.mock .leaner .tile-number { font-size: calc(13 * var(--u)) !important; line-height: 1; }
 [data-stand='a'] .front .more { top: 0; right: auto; left: calc(-15 * var(--u)); }
+
+/* Opponents' racks. Compact and side by side on short screens. */
+[data-racks] .play { grid-template-rows: calc(42 * var(--u)) calc(44 * var(--u)) calc(52 * var(--u)) minmax(0, 1fr); }
+[data-racks] .opponent {
+  position: relative; display: block; padding: 0; border: 0; overflow: hidden;
+  background: var(--rail); border-radius: calc(6 * var(--u)); --lip: 10;
+}
+[data-racks] .opponent.turn { box-shadow: none; }
+[data-racks] .opponent::after {
+  content: ''; position: absolute; inset: auto 0 0; height: calc(var(--lip) * var(--u));
+  background: var(--rail-front); border-top: calc(0.75 * var(--u)) solid var(--rail-edge);
+}
+[data-racks] .opponent.turn::before { content: ''; position: absolute; inset: 0; z-index: 4; border: calc(1.5 * var(--u)) solid var(--accent); border-radius: inherit; }
+[data-racks] .opponent-name {
+  position: absolute; z-index: 3; bottom: 0; left: 0; right: 0; max-width: none; height: calc(9.5 * var(--u));
+  flex-direction: row; gap: calc(4 * var(--u)); align-items: center; justify-content: center; padding: 0;
+  font-size: calc(9 * var(--u)); line-height: 1; color: light-dark(#0d1116, #fff);
+}
+[data-racks] .opponent-name .turn-mark { position: static; font-size: calc(7 * var(--u)); color: inherit; }
+.rack { position: absolute; inset: 0 0 calc(var(--lip) * var(--u)); display: grid; grid-template-columns: repeat(5, 15fr 25fr) 15fr; }
+.r-notch, .r-slot { position: relative; min-width: 0; display: block; }
+.r-dent { position: absolute; inset: calc(-1 * var(--u)) calc(0.25 * var(--u)) 0; background: var(--bg); border-radius: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); }
+.rack .tile { box-shadow: 0 0 0 calc(0.75 * var(--u)) color-mix(in srgb, var(--ink) 55%, transparent); }
+.rack .r-own { position: absolute; inset: calc(1.5 * var(--u)) calc(0.75 * var(--u)) 0; border-radius: calc(3 * var(--u)) calc(3 * var(--u)) 0 0; justify-content: flex-start; padding-top: calc(1.5 * var(--u)); font-size: calc(12.5 * var(--u)); gap: calc(1 * var(--u)); box-shadow: none; }
+.rack .r-own .pips { height: calc(4 * var(--u)); }
+.r-pile .tile { position: absolute; left: 50%; width: calc(14 * var(--u)); margin-left: calc(-7 * var(--u)); height: calc(12 * var(--u)); bottom: calc(0.75 * var(--u)); font-size: calc(9 * var(--u)); border-radius: calc(2 * var(--u)); gap: 0; justify-content: flex-start; padding-top: calc(0.5 * var(--u)); }
+.r-pile .pips { height: calc(2.6 * var(--u)); }
+.r-pile .back1 { bottom: calc(10.25 * var(--u)); } .r-pile .back2 { bottom: calc(19.75 * var(--u)); }
+.r-front { position: absolute; bottom: calc(-1 * var(--u)); left: 0; right: 0; display: flex; justify-content: center; align-items: flex-end; gap: calc(0.75 * var(--u)); z-index: 2; }
+.r-same .tile { display: flex; width: calc(10.5 * var(--u)); height: calc(12.5 * var(--u)); font-size: calc(8.5 * var(--u)); border-radius: calc(2 * var(--u)); gap: 0; }
+.r-front .pips { height: calc(2.6 * var(--u)); }
+.r-turned { position: relative; width: calc(12.5 * var(--u)); height: calc(10.5 * var(--u)); }
+.r-turned .tile { position: absolute; left: calc(1 * var(--u)); top: calc(-1 * var(--u)); width: calc(10.5 * var(--u)); height: calc(12.5 * var(--u)); font-size: calc(8.5 * var(--u)); border-radius: calc(2 * var(--u)); gap: 0; transform: rotate(90deg); }
+.r-more { position: absolute; z-index: 3; top: calc(1 * var(--u)); left: 50%; transform: translateX(-50%); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(5 * var(--u)); background: var(--text); color: var(--bg); font-size: calc(7.5 * var(--u)); font-weight: 700; line-height: 1; }
+.r-front .r-more { top: calc(-7 * var(--u)); left: auto; right: 0; transform: none; }
+
+/* Full-width rows, like your own stand, where the screen has height to spare. */
+@media (max-aspect-ratio: 9/5) {
+  [data-racks] .play { --rh: clamp(25 * var(--u), (100dvh - 330 * var(--u)) / 4.5 + 7 * var(--u), 40 * var(--u)); grid-template-rows: auto calc(44 * var(--u)) calc(52 * var(--u)) minmax(0, 1fr); }
+  [data-racks] .opponents { flex-direction: column; gap: calc(2 * var(--u)); }
+  [data-racks] .opponent { flex: none; height: var(--rh); --lip: 3; }
+  [data-racks] .opponent-name { right: auto; top: 0; bottom: 0; height: auto; width: calc(62 * var(--u)); font-size: calc(12 * var(--u)); justify-content: flex-start; padding-left: calc(6 * var(--u)); }
+  .rack { left: calc(62 * var(--u)); grid-template-columns: repeat(5, calc(41 * var(--u)) minmax(0, 1fr)) calc(41 * var(--u)); }
+  .r-dent { inset-inline: calc(0.5 * var(--u)); border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); }
+  .rack .r-own { align-items: flex-start; justify-content: center; padding: 0 0 0 calc(6 * var(--u)); font-size: calc(14 * var(--u)); }
+  .r-pile { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; padding-bottom: calc(1 * var(--u)); gap: calc(1.5 * var(--u)); }
+  .r-pile .tile { position: relative; left: auto; bottom: auto !important; margin: 0; flex: none; width: calc(18.5 * var(--u)); height: calc(18 * var(--u)); font-size: calc(11.5 * var(--u)); justify-content: center; padding: 0; gap: calc(1 * var(--u)); }
+  .r-pile .pips { height: calc(3.6 * var(--u)); }
+  .r-pile.n3 { gap: 0; } .r-pile.n3 .tile + .tile { margin-left: calc(-7 * var(--u)); }
+  .r-pile.n3 .tile:not(.back0) { align-items: flex-start; padding-left: calc(0.5 * var(--u)); font-size: calc(9.5 * var(--u)); }
+  .r-front { left: auto; right: calc(3 * var(--u)); gap: calc(1 * var(--u)); }
+  .r-same .tile { width: calc(14 * var(--u)); height: calc(18.5 * var(--u)); font-size: calc(11 * var(--u)); gap: calc(1 * var(--u)); }
+  .r-front .pips { height: calc(3.4 * var(--u)); }
+  .r-turned { width: calc(18.5 * var(--u)); height: calc(14 * var(--u)); }
+  .r-turned .tile { left: calc(2.25 * var(--u)); top: calc(-2.25 * var(--u)); width: calc(14 * var(--u)); height: calc(18.5 * var(--u)); font-size: calc(11 * var(--u)); gap: calc(1 * var(--u)); }
+}
+/* .turn is also a review-screen class with its own padding, so undo that here. */
+[data-racks] .opponent.turn { padding: 0; background: var(--rail); border-radius: calc(6 * var(--u)); }
+[data-racks] .opponent .rack .tile { padding: 0; }
+[data-racks] .opponent .rack .r-own { padding-top: calc(0.5 * var(--u)); }
+[data-racks] .opponent .rack .pips { flex: none; }
+[data-racks] .opponent .r-pile .tile { padding-top: calc(0.5 * var(--u)); }
+[data-racks] .opponent .r-pile .tile:not(.back0) .pips { visibility: hidden; }
+@media (max-aspect-ratio: 9/5) {
+  [data-racks] .opponent .rack .r-own { padding: 0 0 0 calc(6 * var(--u)); }
+  [data-racks] .opponent .r-pile .tile { padding-top: 0; }
+  [data-racks] .opponent .r-pile:not(.n3) .tile .pips { visibility: visible; }
+  [data-racks] .opponent .r-pile.n3 .tile:not(.back0) { padding-left: calc(0.75 * var(--u)); }
+}
+@media not (max-aspect-ratio: 9/5) {
+  .r-pile.many .tile:not(.back0, .back1) { display: none; }
+  .r-front.many > :not(.r-more):not(:nth-last-child(-n + 2)) { display: none; }
+  .r-front .r-more { top: auto; bottom: calc(-8.5 * var(--u)); }
+}
+/* Rows have room for every clue: tiles shrink as they multiply, up to six in one place. */
+@media (max-aspect-ratio: 9/5) {
+  .rack .r-more { display: none; }
+  [data-racks] .opponent .r-pile.few { display: grid; grid-template-columns: repeat(3, calc(12.75 * var(--u))); gap: calc(0.75 * var(--u)); place-content: end center; }
+  [data-racks] .opponent .r-pile.few .tile { width: auto; height: calc(17 * var(--u)); margin: 0 !important; padding: 0 !important; align-items: center !important; font-size: calc(10 * var(--u)) !important; }
+  [data-racks] .opponent .r-pile.few .tile .pips { visibility: visible; height: calc(2.8 * var(--u)); }
+  [data-racks] .opponent .r-pile.many .tile { height: calc(9.75 * var(--u)); border-radius: calc(1.5 * var(--u)); }
+  [data-racks] .opponent .r-pile.many .tile .pips { display: none; }
+  .r-front.many { zoom: 0.78; right: calc(1 * var(--u)); }
+}
