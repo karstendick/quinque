@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
-import type { Hand, PlayerId, Tile } from '../engine/types';
+import { completeHand } from '../engine/tiles';
+import type { PlayerId, Tile } from '../engine/types';
 import { Board } from './Board';
 import { CopyDealLink } from './CopyDealLink';
 import { DeclareAdvice } from './DeclareAdvice';
@@ -19,6 +20,7 @@ import {
   bitsText,
   clueText,
   colorName,
+  nameOf,
   ordinal,
   plural,
   questionText,
@@ -59,6 +61,7 @@ export function Game({
   useLandscapeRequest();
 
   const assist = useAssist(view, settings.assist);
+  const { onlyHand } = assist;
   const { recordAssist } = game;
   useEffect(() => recordAssist(settings.assist), [recordAssist, settings.assist]);
   const notepad = useNotepad({
@@ -80,7 +83,7 @@ export function Game({
   const pick = useQuestionPick(view, asking);
   const { tile, question } = pick;
   const last = log[log.length - 1];
-  const newest = view.phase === 'ask' ? view.pool[view.pool.length - 1]! : null;
+  const newest = view.phase === 'ask' ? (view.pool.at(-1) ?? null) : null;
 
   const coaching = settings.assist === ASSIST.coach && playing;
   const hinting = coaching && (settings.alwaysHint || hintAt === log.length);
@@ -118,7 +121,7 @@ export function Game({
     if (!draft) return;
     const problem = draft.includes(null)
       ? 'Fill in all five tiles first.'
-      : (checkDeclaration(view, draft as unknown as Hand)?.message ?? null);
+      : (checkDeclaration(view, draft)?.message ?? null);
     setError(problem);
     if (!problem) setOpen({ kind: 'confirm' });
   };
@@ -131,9 +134,9 @@ export function Game({
   };
   const answers = view.myHand ?? draft ?? notes.answers;
   const status = (): string => {
-    if (over) {
-      return view.winner === view.me ? 'You win!' : `${names[view.winner!]} wins.`;
-    }
+    const { winner, toAct } = view;
+    if (winner !== null) return winner === view.me ? 'You win!' : `${names[winner]} wins.`;
+    if (toAct === null) return '';
     if (error) return error;
     if (draft) return 'Tap your five numbers on the board.';
     if (!playing) return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
@@ -151,11 +154,11 @@ export function Game({
         ? `${last?.text ?? ''} Try: ${questionText(top.question).toLowerCase()}.`
         : `${last?.text ?? ''} Pick a pool tile.`;
     }
-    if (waiting) return last?.text ?? `${names[view.toAct!]} goes first.`;
+    if (waiting) return last?.text ?? `${names[toAct]} goes first.`;
     if (writing !== null) return 'Tap a number to write it on your stand.';
     const best = hinting ? assist.reveals[0] : undefined;
     if (canReveal && best) return `Your turn. Try revealing ${colorName(best.color)}.`;
-    return canReveal ? 'Your turn. Reveal a color.' : turnText(names, view.toAct!);
+    return canReveal ? 'Your turn. Reveal a color.' : turnText(names, toAct);
   };
 
   return (
@@ -265,10 +268,10 @@ export function Game({
               </button>
             )}
             <div className="side-row">
-              {assist.onlyHand && !assist.onlyHand.every((n, i) => n === notes.answers[i]) ? (
+              {onlyHand && !onlyHand.every((n, i) => n === notes.answers[i]) ? (
                 <button
                   type="button"
-                  onClick={() => game.setNotes({ ...notes, answers: assist.onlyHand! })}
+                  onClick={() => game.setNotes({ ...notes, answers: onlyHand })}
                 >
                   Fill in
                 </button>
@@ -327,7 +330,7 @@ export function Game({
         <OpponentDialog
           view={view}
           id={open.id}
-          name={names[open.id]!}
+          name={nameOf(names, open.id)}
           onClose={() => setOpen(null)}
         />
       )}
@@ -389,7 +392,7 @@ export function Game({
           }
         >
           <SettingsForm settings={settings} onChange={onSettings} />
-          <CopyDealLink deal={{ seed: game.seed, bots: (names.length - 1) as 1 | 2 | 3 }} />
+          <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
           {over && (
             <button type="button" className="link" onClick={() => onAgain(game.seed)}>
               Play this deal again
@@ -410,7 +413,8 @@ export function Game({
                 type="button"
                 className="primary"
                 onClick={() => {
-                  game.declare(draft as unknown as Hand);
+                  const hand = completeHand(draft);
+                  if (hand) game.declare(hand);
                   setOpen(null);
                   setDraft(null);
                 }}
@@ -422,7 +426,7 @@ export function Game({
         >
           <p className="declare-numbers">{draft.join('  ')}</p>
           {settings.assist >= ASSIST.deductions && (
-            <DeclareAdvice candidates={assist.candidates} hand={draft as unknown as Hand} />
+            <DeclareAdvice candidates={assist.candidates} hand={draft} />
           )}
           <p>You get one guess per game. If any number is wrong, you are out.</p>
         </Dialog>

@@ -4,6 +4,7 @@ import { Setup, type SetupDefaults } from './Setup';
 import { TableGame } from './TableGame';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
+import type { Level } from '../engine/bots';
 import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { useSoloGame } from './store';
@@ -30,7 +31,7 @@ export function App() {
         setScreen('start');
         return;
       }
-      setDefaults({ levels: Array(deal.bots).fill('medium'), seed: deal.seed });
+      setDefaults({ levels: Array<Level>(deal.players - 1).fill('medium'), seed: deal.seed });
       setScreen('setup');
     };
     open();
@@ -70,10 +71,11 @@ export function App() {
       />
     );
   }
-  if (screen === 'table' && table.session) {
+  if (screen === 'table' && table.session && table.run) {
     return (
       <TableGame
         session={table.session}
+        run={table.run}
         store={table}
         settings={settings}
         onSettings={updateSettings}

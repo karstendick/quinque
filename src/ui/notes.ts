@@ -1,5 +1,6 @@
 import { color, isTile } from '../engine/tiles';
 import type { Color, Tile } from '../engine/types';
+import { parseList, parseRecord } from './parse';
 
 export type Answers = readonly (Tile | null)[]; // by slot
 
@@ -13,13 +14,12 @@ export const EMPTY_NOTES: Notes = { crossed: [], answers: NO_ANSWERS };
 
 /** Reads saved notes. Throws if they are not notes. */
 export function parseNotes(raw: unknown): Notes {
-  const r = (raw ?? {}) as Partial<Notes>;
-  if (!Array.isArray(r.crossed) || !Array.isArray(r.answers) || r.answers.length !== 5) {
-    throw new Error('Unreadable notes');
-  }
+  const r = parseRecord(raw);
+  const answers = parseList(r.answers);
+  if (answers.length !== 5) throw new Error('Unreadable notes');
   return {
-    crossed: r.crossed.filter(isTile),
-    answers: r.answers.map((n) => (isTile(n) ? n : null)),
+    crossed: parseList(r.crossed).filter(isTile),
+    answers: answers.map((n) => (isTile(n) ? n : null)),
   };
 }
 

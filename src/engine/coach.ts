@@ -12,9 +12,10 @@ import {
   scoreQuestions,
   scoreReveals,
 } from './questions';
+import { must } from './must';
 import { visibleTiles } from './rules';
-import { ALL_TILES, SLOTS } from './tiles';
-import type { Clue, Hand, PlayerId, PlayerView, Question, Tile } from './types';
+import { ALL_TILES, SLOTS, playerIds } from './tiles';
+import type { Clue, PlayerId, PlayerView, Question, Tile } from './types';
 
 /** Assist levels, each adding to the one before. */
 export const ASSIST = { off: 0, bookkeeping: 1, deductions: 2, coach: 3 } as const;
@@ -57,9 +58,8 @@ export function explain(view: PlayerView, n: Tile): Reason | null {
   if (view.pool.includes(n)) return { kind: 'pool' };
   const holder = view.others.find((o) => o.hand.includes(n));
   if (holder) return { kind: 'stand', player: holder.id };
-  for (const [player, clues] of Object.entries(view.clues)) {
-    if (clues.some((c) => c.tile === n)) return { kind: 'used', player: Number(player) as PlayerId };
-  }
+  const user = playerIds(4).find((p) => view.clues[p]?.some((c) => c.tile === n));
+  if (user !== undefined) return { kind: 'used', player: user };
   const guess = view.wrongGuesses.find((g) => g.player !== view.me && g.numbers.includes(n));
   if (guess) return { kind: 'guess', player: guess.player };
 
@@ -79,7 +79,7 @@ export interface RevealAdvice extends ScoredReveal {
 
 export function adviseReveal(c: Candidates, view: PlayerView): RevealAdvice[] {
   const scored = scoreReveals(c, view);
-  return scored.map((r) => ({ ...r, loss: r.left - scored[0]!.left }));
+  return scored.map((r) => ({ ...r, loss: r.left - must(scored[0]).left }));
 }
 
 export interface RatedQuestion extends ScoredQuestion {
@@ -92,7 +92,8 @@ export function rateQuestions(c: Candidates, pool: readonly Tile[]): RatedQuesti
   const scored = scoreQuestions(c, pool);
   let rank = 1;
   return scored.map((q, i) => {
-    if (i > 0 && q.bits < scored[i - 1]!.bits - EPSILON) rank = i + 1;
+    const before = scored[i - 1];
+    if (before && q.bits < before.bits - EPSILON) rank = i + 1;
     return { ...q, rank, of: scored.length };
   });
 }
@@ -103,6 +104,9 @@ export const sameQuestion = (a: Question, b: Question): boolean =>
   (a.kind !== 'compare' || (b.kind === 'compare' && a.slot === b.slot));
 
 /** What to say before a declaration: how many hands fit, and whether this is one of them. */
-export function adviseDeclaration(c: Candidates, hand: Hand): { fitting: number; fits: boolean } {
+export function adviseDeclaration(
+  c: Candidates,
+  hand: readonly (Tile | null)[],
+): { fitting: number; fits: boolean } {
   return { fitting: c.count, fits: hasCandidate(c, hand) };
 }

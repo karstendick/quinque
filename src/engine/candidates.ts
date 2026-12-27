@@ -1,5 +1,5 @@
 import { visibleTiles } from './rules';
-import { ALL_TILES, color, dots } from './tiles';
+import { ALL_TILES, SLOTS, color, dots, toHand } from './tiles';
 import type { Clue, Color, Hand, PlayerView, Slot, Tile } from './types';
 
 /** A list of hands packed five numbers at a time. */
@@ -9,10 +9,10 @@ export interface Candidates {
 }
 
 export function handAt(c: Candidates, i: number): Hand {
-  return Array.from(c.data.subarray(i * 5, i * 5 + 5)) as unknown as Hand;
+  return toHand([...c.data.subarray(i * 5, i * 5 + 5)]);
 }
 
-export function hasCandidate(c: Candidates, hand: readonly Tile[]): boolean {
+export function hasCandidate(c: Candidates, hand: readonly (Tile | null)[]): boolean {
   for (let i = 0; i < c.data.length; i += 5) {
     let same = true;
     for (let s = 0; s < 5; s++) if (c.data[i + s] !== hand[s]) same = false;
@@ -40,8 +40,10 @@ export function enumerateHands(
   clues: readonly Clue[],
 ): Candidates {
   const free = ALL_TILES.filter((n) => !excluded.has(n));
-  const [s0 = [], s1 = [], s2 = [], s3 = [], s4 = []] = colors.map((c, slot) =>
-    free.filter((n) => color(n) === c && clues.every((clue) => clueAllows(clue, slot as Slot, n))),
+  const [s0 = [], s1 = [], s2 = [], s3 = [], s4 = []] = SLOTS.map((slot) =>
+    free.filter(
+      (n) => color(n) === colors[slot] && clues.every((clue) => clueAllows(clue, slot, n)),
+    ),
   );
   const out: number[] = [];
   for (const a of s0)

@@ -1,18 +1,25 @@
 import type { Level } from '../engine/bots';
 import type { Reason } from '../engine/coach';
 import type { ScoredQuestion } from '../engine/questions';
+import { must } from '../engine/must';
 import type { TableEvent, TableSetup } from '../engine/table';
 import { answer, color, dots } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
-export const COLOR_NAMES: readonly string[] = ['green', 'pink', 'blue', 'red', 'orange'];
+const COLOR_NAMES: Readonly<Record<Color, string>> = {
+  0: 'green',
+  1: 'pink',
+  2: 'blue',
+  3: 'red',
+  4: 'orange',
+};
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
 };
 
-export const colorName = (c: Color): string => COLOR_NAMES[c]!;
+export const colorName = (c: Color): string => COLOR_NAMES[c];
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 export const tileLabel = (n: Tile): string =>
@@ -70,7 +77,7 @@ export function ordinal(n: number): string {
 
 /** Why a number is crossed out, in one sentence. */
 export function reasonText(n: Tile, why: Reason, names: readonly string[], me: PlayerId): string {
-  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(names[p]!));
+  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(nameOf(names, p)));
   switch (why.kind) {
     case 'pool':
       return `${n} is in the pool.`;
@@ -91,7 +98,7 @@ export function reasonText(n: Tile, why: Reason, names: readonly string[], me: P
 
 /** One entry in the companion's log, in a sentence. */
 export function eventText(e: TableEvent, setup: TableSetup): string {
-  const name = (p: PlayerId) => setup.players[p]!;
+  const name = (p: PlayerId) => nameOf(setup.players, p);
   switch (e.type) {
     case 'reveal':
       return `${name(e.player)} revealed ${colorName(color(e.tile))} ${e.tile}.`;
@@ -111,6 +118,8 @@ export function eventText(e: TableEvent, setup: TableSetup): string {
   }
 }
 
+/** A player's name, from a list in seat order. */
+export const nameOf = (names: readonly string[], p: PlayerId): string => must(names[p]);
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);
 export const soloNames = (players: number): string[] =>
   Array.from({ length: players }, (_, p) => (p === 0 ? 'You' : `Bot ${p}`));
