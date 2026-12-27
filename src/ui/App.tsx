@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Game } from './Game';
 import { Setup, type SetupDefaults } from './Setup';
 import { TableGame } from './TableGame';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
+import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { useSoloGame } from './store';
 import { useTableGame } from './tableStore';
@@ -16,9 +17,28 @@ export function App() {
   const solo = useSoloGame();
   const table = useTableGame();
   const tableOpen = !!table.run && table.run.view.phase !== 'over';
-  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: '' });
+  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: null });
+  const [badLink, setBadLink] = useState(false);
 
-  const setUp = (seed: string) => {
+  // A shared deal, in the link that opened the app or one followed while it is open.
+  useEffect(() => {
+    const open = () => {
+      const deal: Deal | null | 'bad' = takeDeal();
+      if (deal === null) return;
+      setBadLink(deal === 'bad');
+      if (deal === 'bad') {
+        setScreen('start');
+        return;
+      }
+      setDefaults({ levels: Array(deal.bots).fill('medium'), seed: deal.seed });
+      setScreen('setup');
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
+
+  const setUp = (seed: number | null) => {
     setDefaults({ levels: solo.game?.config.levels ?? ['medium'], seed });
     setScreen('setup');
   };
@@ -37,6 +57,7 @@ export function App() {
   if (screen === 'setup') {
     return (
       <Setup
+        key={defaults.seed}
         defaults={defaults}
         replacing={!!solo.summary && !solo.summary.over}
         settings={settings}
@@ -87,7 +108,8 @@ export function App() {
       tablePlayers={tableOpen && table.session ? table.session.setup.players.slice(1) : null}
       onTable={() => setScreen('table-setup')}
       onResumeTable={() => setScreen('table')}
-      onNew={() => setUp('')}
+      badLink={badLink}
+      onNew={() => setUp(null)}
       onResume={() => setScreen('game')}
     />
   );

@@ -22,7 +22,7 @@ export interface GameState {
   readonly winner: PlayerId | null;
 }
 
-export function newGame(seed: string, config: GameConfig): GameState {
+export function newGame(seed: number, config: GameConfig): GameState {
   const rng = makeRng(seed);
   const piles = COLORS.map((c) =>
     shuffle(
@@ -116,6 +116,6 @@ function declare(state: GameState, player: PlayerId, hand: Hand, numbers: Hand):
 }
 
 /** Rebuilds a game from its seed, setup and actions. */
-export function replay(seed: string, config: GameConfig, actions: readonly Action[]): GameState {
+export function replay(seed: number, config: GameConfig, actions: readonly Action[]): GameState {
   return actions.reduce(apply, newGame(seed, config));
 }

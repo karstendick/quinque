@@ -1,0 +1,34 @@
+import { isSeed } from '../engine/rng';
+
+/** A deal someone can share. The number of bots matters: it changes who gets which tiles. */
+export interface Deal {
+  readonly seed: number;
+  readonly bots: 1 | 2 | 3;
+}
+
+/** A link that opens Setup with this deal. It sits in the hash, so it never reaches a server. */
+export function dealUrl({ seed, bots }: Deal, base = window.location.href): string {
+  const url = new URL(base);
+  url.search = '';
+  url.hash = `deal=${seed}&bots=${bots}`;
+  return url.href;
+}
+
+/** The deal in a link's hash, null if it has none, or 'bad' if it is damaged. */
+export function parseDeal(hash: string): Deal | null | 'bad' {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const seedText = params.get('deal');
+  if (seedText === null) return null;
+  const seed = /^\d+$/.test(seedText) ? Number(seedText) : NaN;
+  const bots = ([1, 2, 3] as const).find((n) => String(n) === params.get('bots'));
+  return isSeed(seed) && bots ? { seed, bots } : 'bad';
+}
+
+/** Reads a deal from the address bar and takes it out, so a reload does not open it again. */
+export function takeDeal(): Deal | null | 'bad' {
+  const deal = parseDeal(window.location.hash);
+  if (deal !== null) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  return deal;
+}

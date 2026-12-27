@@ -5,7 +5,7 @@ import { Choice } from './Choice';
 import { SettingsForm } from './SettingsForm';
 import type { Settings } from './settings';
 import { type SoloConfig, randomSeed } from './store';
-import { LEVEL_NAMES, soloNames } from './text';
+import { LEVEL_NAMES, plural, soloNames } from './text';
 
 const LEVEL_OPTIONS = (['easy', 'medium', 'hard'] as const).map((value) => ({
   value,
@@ -14,7 +14,8 @@ const LEVEL_OPTIONS = (['easy', 'medium', 'hard'] as const).map((value) => ({
 
 export interface SetupDefaults {
   levels: readonly Level[];
-  seed: string;
+  /** A particular deal to play, or null for a random one. */
+  seed: number | null;
 }
 
 export function Setup({
@@ -30,7 +31,7 @@ export function Setup({
   replacing: boolean;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
-  onStart: (seed: string, config: SoloConfig) => void;
+  onStart: (seed: number, config: SoloConfig) => void;
   onBack: () => void;
 }) {
   const [bots, setBots] = useState(defaults.levels.length);
@@ -49,22 +50,34 @@ export function Setup({
         onSubmit={(e) => {
           e.preventDefault();
           if (first === null) return;
-          onStart(seed.trim() || randomSeed(), {
+          onStart(seed ?? randomSeed(), {
             players: (bots + 1) as 2 | 3 | 4,
             first,
             levels: levels.slice(0, bots),
           });
         }}
       >
-        <Choice
-          legend="Bots"
-          value={bots}
-          onChange={(n) => {
-            setBots(n);
-            if (typeof first === 'number' && first > n) setFirst(null);
-          }}
-          options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
-        />
+        {seed !== null ? (
+          <div className="notice">
+            <p>
+              This is a particular deal, for {plural(bots, 'bot')}. Everyone who plays it gets the
+              same tiles.
+            </p>
+            <button type="button" onClick={() => setSeed(null)}>
+              Use a random deal instead
+            </button>
+          </div>
+        ) : (
+          <Choice
+            legend="Bots"
+            value={bots}
+            onChange={(n) => {
+              setBots(n);
+              if (typeof first === 'number' && first > n) setFirst(null);
+            }}
+            options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+          />
+        )}
         {levels.slice(0, bots).map((level, i) => (
           <Choice
             key={i}
@@ -84,17 +97,6 @@ export function Setup({
           ]}
         />
         <SettingsForm settings={settings} onChange={onSettings} />
-        <label className="field">
-          Seed (optional)
-          <input
-            value={seed}
-            maxLength={40}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => setSeed(e.target.value)}
-          />
-          <span className="hint-text">The same seed deals the same tiles.</span>
-        </label>
         {replacing && <p className="notice">Starting a new game replaces the one you left.</p>}
         <div className="form-actions">
           <button type="button" onClick={onBack}>

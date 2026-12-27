@@ -5,13 +5,13 @@ import { candidatesFor } from './candidates';
 import { type GameState, apply, newGame } from './game';
 import { scoreQuestions, scoreReveals } from './questions';
 import { makeRng } from './rng';
-import { active, arbConfig, arbGame, playRandomly } from './testing';
+import { active, arbConfig, arbGame, arbSeed, playRandomly } from './testing';
 import type { PlayerId } from './types';
 import { viewFor } from './view';
 
 const last = <T>(xs: readonly T[]): T => xs[xs.length - 1] as T;
 
-function playBots(start: GameState, levels: readonly Level[], seed: string): GameState {
+function playBots(start: GameState, levels: readonly Level[], seed: number): GameState {
   const rng = makeRng(seed);
   let s = start;
   while (s.phase !== 'over') {
@@ -30,7 +30,7 @@ describe('bots', () => {
   it('finish every game with one winner and never guess wrong', () => {
     fc.assert(
       fc.property(
-        fc.string(),
+        arbSeed,
         arbConfig,
         fc.array(fc.constantFrom(...LEVELS), { minLength: 4, maxLength: 4 }),
         (seed, config, levels) => {
@@ -57,7 +57,7 @@ describe('bots', () => {
 
   it('choose according to their level', () => {
     fc.assert(
-      fc.property(arbGame, fc.string(), (g, seed) => {
+      fc.property(arbGame, arbSeed, (g, seed) => {
         const s = last(playRandomly(g).states);
         if (s.toAct === null) return;
         const view = viewFor(s, s.toAct);
@@ -86,8 +86,8 @@ describe('bots', () => {
   });
 
   it('are repeatable from their own generator', () => {
-    const start = newGame('repeat', { players: 4, first: 0 });
+    const start = newGame(1, { players: 4, first: 0 });
     const levels: Level[] = ['easy', 'medium', 'hard', 'easy'];
-    expect(playBots(start, levels, 'a')).toEqual(playBots(start, levels, 'a'));
+    expect(playBots(start, levels, 2)).toEqual(playBots(start, levels, 2));
   });
 });
