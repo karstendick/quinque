@@ -1,4 +1,3 @@
-import { expectToFit } from './fit';
 import {
   askQuestion,
   boardNumber,
@@ -6,6 +5,7 @@ import {
   choose,
   continueToYourTurn,
   expect,
+  expectToFit,
   startSolo,
   test,
 } from './helpers';

@@ -30,8 +30,7 @@ jobs:
         run: npm run build
 
   e2e-tests:
-    # A Mac has the fonts iPhones use. Linux's are wider, so text that fits a phone would not fit.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -47,7 +46,16 @@ jobs:
         run: npm ci
 
       - name: Install browsers
-        run: npx playwright install --only-shell chromium webkit firefox
+        run: npx playwright install --with-deps --only-shell chromium webkit firefox
+
+      # Inter is about as wide as the font iPhones use. Linux's own is much wider, so text that
+      # fits a phone would not fit here.
+      - name: Install a font like the iPhone's
+        run: |
+          sudo apt-get install -y fonts-inter
+          mkdir -p ~/.config/fontconfig
+          echo '<fontconfig><match><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
 
       - name: Run end-to-end tests
         run: npm run test:e2e

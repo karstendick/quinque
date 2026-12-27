@@ -1,5 +1,4 @@
-import { expectToFit } from './fit';
-import { boardNumber, button, expect, poolTiles, startSolo, test } from './helpers';
+import { boardNumber, button, expect, expectToFit, poolTiles, startSolo, test } from './helpers';
 
 const PROMPT = /Turn your phone sideways to play/;
 
