@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from 'react';
 import { must } from '../engine/must';
-import type { Clue, Color } from '../engine/types';
+import type { Clue, Color, Five } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
 import { TileFace } from './Tile';
 
-const COLORS: readonly Color[] = [2, 4, 1, 3, 0];
+const COLORS: Five<Color> = [2, 4, 1, 3, 0];
 const EMPTY = [null, null, null, null, null];
 const HAND = [3, 20, 27, 39, 56];
 const CATEGORIZED: Clue = { kind: 'categorize', tile: 37, notch: 3 };
