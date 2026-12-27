@@ -5,6 +5,10 @@ on: delete
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash # unlike the default, also stops when a command inside a pipe fails
+
 jobs:
   cleanup:
     if: github.event.ref_type == 'branch'

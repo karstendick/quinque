@@ -11,6 +11,10 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash # unlike the default, also stops when a command inside a pipe fails
+
 # One deploy at a time per branch. Naming the repo keeps a fork's branches in groups of their own.
 concurrency:
   group: pages-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
@@ -112,9 +116,9 @@ jobs:
           if git ls-remote --exit-code "$url" refs/heads/gh-pages > /dev/null; then
             git clone --quiet --single-branch --branch gh-pages "$url" site
           else
-            # The first deploy creates the branch.
-            git init --quiet --initial-branch gh-pages site
-            git -C site remote add origin "$url"
+            # The first deploy creates the branch. Cloning, unlike git init, keeps the repo's hash format.
+            git clone --quiet --depth 1 "$url" site
+            git -C site switch --quiet --orphan gh-pages
           fi
           cd site
 
