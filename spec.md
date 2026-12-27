@@ -393,7 +393,7 @@ If a stand collects more clue tiles than fit, stack them and expand on tap. Keep
 
 The table companion uses the same number board to enter tiles.
 
-**Held upright:** Setup and Review work in either orientation. During a game, show a prompt to turn the phone, and keep the game exactly as it was. Request landscape where the browser supports it, but do not rely on it.
+**Held upright:** Setup and Review work in either orientation. A game can also be played upright on a screen more than 600 px wide, such as a tablet or an open folding phone, with the same layout. On anything narrower, show a prompt to turn the phone, and keep the game exactly as it was. Request landscape where the browser supports it, but do not rely on it.
 
 ### Asking a question
 

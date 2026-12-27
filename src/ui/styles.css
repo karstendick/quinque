@@ -9,7 +9,6 @@
   --on-accent: #ffffff;
   --danger: #a92319;
   --ink: #161a20; /* on tiles, in both themes */
-  --face: 55%; /* how strongly a hidden tile shows its color */
   --c0: #62c892;
   --c1: #f59cc6;
   --c2: #82b6f5;
@@ -41,7 +40,6 @@
     --accent: #9db5ff;
     --on-accent: #101624;
     --danger: #ff9c92;
-    --face: 38%;
   }
 }
 
@@ -736,6 +734,9 @@ dialog::backdrop {
   font-weight: 600;
   padding-left: calc(11 * var(--u));
 }
+.opponent-name:has(small) {
+  min-width: calc(76 * var(--u)); /* room for the number of hands left */
+}
 .opponent-text {
   max-width: 100%;
   overflow: hidden;
@@ -757,8 +758,10 @@ dialog::backdrop {
 .opponent-tiles {
   display: flex;
   gap: calc(2 * var(--u));
+  min-width: 0;
 }
 .opponent-tiles .tile {
+  min-width: 0;
   width: calc(27 * var(--u));
   height: calc(28 * var(--u));
   font-size: calc(14 * var(--u));
@@ -811,17 +814,31 @@ dialog::backdrop {
   align-items: center;
   justify-content: center;
   gap: calc(2 * var(--u));
-  background: color-mix(in srgb, var(--c) 38%, var(--panel));
+  background: var(--c);
+  color: var(--ink);
   font-size: calc(14 * var(--u));
   font-weight: 650;
   line-height: 1;
 }
 .pile .pips {
   height: calc(13 * var(--u));
-  fill: color-mix(in srgb, var(--c) 45%, var(--text));
 }
 .pile.empty {
   opacity: 0.4;
+}
+/* A line inside the edge, like the back of a card, marks a tile that is face down. */
+.pile,
+.slot-face {
+  position: relative;
+}
+.pile::after,
+.slot-face:not(.known)::after {
+  content: '';
+  position: absolute;
+  inset: calc(1 * var(--u));
+  border: calc(1 * var(--u)) solid color-mix(in srgb, var(--ink) 60%, var(--c));
+  border-radius: calc(4 * var(--u));
+  pointer-events: none;
 }
 .play .menu {
   min-width: calc(44 * var(--u));
@@ -877,12 +894,9 @@ dialog::backdrop {
   display: grid;
   place-items: center;
   border-radius: calc(5 * var(--u));
-  background: color-mix(in srgb, var(--c) var(--face), var(--panel));
-  font-size: calc(22 * var(--u));
-}
-.slot-face.known {
   background: var(--c);
   color: var(--ink);
+  font-size: calc(22 * var(--u));
 }
 .fit-text {
   font-size: calc(13 * var(--u));
@@ -891,7 +905,6 @@ dialog::backdrop {
 }
 .slot-face .pips {
   height: calc(16 * var(--u));
-  opacity: 0.6;
 }
 .stand .target {
   border: calc(1.5 * var(--u)) dashed var(--accent);
@@ -983,6 +996,11 @@ dialog::backdrop {
 }
 .play .pile.best {
   border: calc(3 * var(--u)) solid var(--accent);
+}
+/* The accent alone is too close to the tile colors in dark mode. */
+.pile.best::after {
+  inset: 0;
+  border: calc(2 * var(--u)) solid var(--ink);
 }
 .cell.picked .tile {
   outline: calc(3 * var(--u)) solid var(--text);

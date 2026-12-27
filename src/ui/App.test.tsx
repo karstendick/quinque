@@ -115,6 +115,19 @@ describe('a solo game', () => {
     expect(within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button')).toHaveLength(6);
   });
 
+  it('marks a number the player wrote differently from a known one', () => {
+    startGame();
+    click(button(/^Tile 1,/));
+    const written = document.querySelector<HTMLElement>('.stand .slot-face')!;
+    const color = [...written.classList].find((name) => /^c\d$/.test(name));
+    click(document.querySelector<HTMLElement>(`.cell:has(.${color})`)!);
+    expect(button(/^Tile 1,.*you wrote/)).toBeTruthy();
+    expect(written.classList.contains('known')).toBe(false);
+    click(button(/^Bot 1.*Show details/));
+    const theirs = screen.getByRole('dialog').querySelectorAll('.slot-face');
+    expect(theirs).toHaveLength(5);
+    expect([...theirs].every((face) => face.classList.contains('known'))).toBe(true);
+  });
   it('explains a rejected declaration without using it up', () => {
     startGame();
     click(button('Declare'));
