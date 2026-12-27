@@ -350,7 +350,7 @@ Review the user’s turns exactly as in a solo game. After the game, the user ma
 
 ## Interface
 
-Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling in 667 × 330 px, a small phone with browser bars showing. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
+Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling in 667 × 330 px, a small phone with browser bars showing, and in 594 × 368 px, a closed folding phone. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
 
 ### Setup
 
