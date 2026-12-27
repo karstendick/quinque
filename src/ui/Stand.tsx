@@ -17,14 +17,23 @@ export interface StandProps {
   comparing?: boolean;
   target?: Slot | null;
   activeSlot?: Slot | null;
-  highlight?: Clue | null;
+  highlight?: readonly Clue[];
   onNotch?: (notch: Notch) => void;
   onSlot?: (slot: Slot) => void;
 }
 
 interface TilesProps {
   clues: readonly Clue[];
-  highlight?: Clue | null | undefined;
+  highlight: readonly Clue[];
+}
+
+/** The newest clues that there is room for, giving way to any lit one that would be hidden. */
+function inFront(clues: readonly Clue[], room: number, highlight: readonly Clue[]): readonly Clue[] {
+  const lit = clues.filter((c) => highlight.includes(c));
+  const newest = clues.slice(-room);
+  return lit.every((c) => newest.includes(c))
+    ? newest
+    : [...clues.filter((c) => !lit.includes(c)), ...lit].slice(-room);
 }
 
 /** Tiles sorted into one notch: the newest in front, with two more numbers showing behind it. */
@@ -33,8 +42,8 @@ function Sorted({ clues, highlight }: TilesProps) {
   return (
     <span className={`sorted ${extra > 0 ? 'crowded' : ''}`}>
       {extra > 0 && <span className="more">+{extra}</span>}
-      {clues.slice(-3).map((c) => (
-        <TileFace key={c.tile} tile={c.tile} className={c === highlight ? 'lit' : ''} />
+      {inFront(clues, 3, highlight).map((c) => (
+        <TileFace key={c.tile} tile={c.tile} className={highlight.includes(c) ? 'lit' : ''} />
       ))}
     </span>
   );
@@ -43,7 +52,7 @@ function Sorted({ clues, highlight }: TilesProps) {
 /** Tiles in front of the one they were compared with: upright if the dots match, else turned. */
 function Compared({ clues, highlight }: TilesProps) {
   const extra = clues.length - 2;
-  const shown = clues.slice(-2).filter((c) => c.kind === 'compare');
+  const shown = inFront(clues, 2, highlight).filter((c) => c.kind === 'compare');
   const matches = shown.filter((c) => c.same);
   const others = shown.filter((c) => !c.same);
   return (
@@ -52,7 +61,7 @@ function Compared({ clues, highlight }: TilesProps) {
       <span className={`compared ${matches.length > 1 ? 'abreast' : ''}`}>
         {[...matches, ...others].map((c) => (
           <span key={c.tile} className={c.same ? 'upright' : 'turned'}>
-            <TileFace tile={c.tile} className={c === highlight ? 'lit' : ''} />
+            <TileFace tile={c.tile} className={highlight.includes(c) ? 'lit' : ''} />
           </span>
         ))}
       </span>
@@ -62,11 +71,12 @@ function Compared({ clues, highlight }: TilesProps) {
 
 /** One rack: five slots with six notches around them, lowest to highest. */
 export function Stand(p: StandProps) {
+  const highlight = p.highlight ?? [];
   const notch = (n: Notch) => {
     const clues = p.clues.filter((c) => c.kind === 'categorize' && c.notch === n);
     const label =
       clues.length > 0 ? `Notch ${n}: ${clues.map((c) => c.tile).join(', ')}` : `Notch ${n}, empty`;
-    const lit = clues.some((c) => c === p.highlight);
+    const lit = clues.some((c) => highlight.includes(c));
     return (
       <button
         key={`n${n}`}
@@ -76,7 +86,7 @@ export function Stand(p: StandProps) {
         onClick={() => p.onNotch?.(n)}
       >
         <span className="dent" />
-        <Sorted clues={clues} highlight={p.highlight} />
+        <Sorted clues={clues} highlight={highlight} />
       </button>
     );
   };
@@ -109,7 +119,7 @@ export function Stand(p: StandProps) {
             <span className="tile-number">{number}</span>
           )}
         </span>
-        {clues.length > 0 && <Compared clues={clues} highlight={p.highlight} />}
+        {clues.length > 0 && <Compared clues={clues} highlight={highlight} />}
       </button>
     );
   };

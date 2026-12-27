@@ -12,13 +12,14 @@ import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { AnswerDialog, DeclareDialog, EditEventDialog, TheirQuestionDialog } from './EventForm';
 import { HintDialog } from './HintDialog';
+import { NudgeButtons } from './NudgeButtons';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { AppearanceChoice, AssistChoice } from './SettingsForm';
 import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
-import { NO_ANSWERS } from './notes';
+import { NO_ANSWERS, type Notes } from './notes';
 import type { Settings } from './settings';
 import type { TableAction, TableGameStore, TableSession } from './tableStore';
 import {
@@ -37,6 +38,7 @@ import { useAssist } from './useAssist';
 import { useAwake } from './useAwake';
 import { useFocusFallback } from './useFocus';
 import { useNotepad } from './useNotepad';
+import { useNudge } from './useNudge';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 import { useQuestionPick } from './useQuestionPick';
 
@@ -92,12 +94,13 @@ export function TableGame({
   useEffect(() => {
     dispatch({ type: 'assist', level: settings.assist });
   }, [dispatch, settings.assist]);
+  const setNotes = (next: Notes) => dispatch({ type: 'notes', notes: next });
   const notepad = useNotepad({
     view,
     names,
     assist,
     notes,
-    setNotes: (next) => dispatch({ type: 'notes', notes: next }),
+    setNotes,
     moment: events.length,
   });
   const { remark, writing, setWriting } = notepad;
@@ -110,6 +113,14 @@ export function TableGame({
   const revealing = live && view.phase === 'reveal';
   const entering = revealing && notesAt !== events.length && writing === null;
   const asking = live && view.phase === 'ask';
+  const nudge = useNudge({
+    view,
+    notes,
+    setNotes,
+    available: settings.assist === ASSIST.nudges && playing && !trouble && myTurn && revealing,
+    speaksUp: true,
+    moment: events.length,
+  });
   const pick = useQuestionPick(view, asking && myTurn);
   const { tile, question } = pick;
   const { toAct, winner } = view;
@@ -118,7 +129,7 @@ export function TableGame({
 
   const lastEvent = events[events.length - 1];
   // The answer to the user's own question, until the next entry.
-  const justAnswered = lastEvent?.type === 'myClue' ? (view.clues[me]?.at(-1) ?? null) : null;
+  const justAnswered = lastEvent?.type === 'myClue' ? (view.clues[me]?.slice(-1) ?? []) : [];
   const unrecorded =
     live && lastEvent?.type === 'theirQuestion' && !lastEvent.question
       ? { index: events.length - 1, player: lastEvent.player }
@@ -170,6 +181,8 @@ export function TableGame({
       return pickText(tile, pick.kind);
     if (writing !== null)
       return 'Tap a number to write it on your stand.';
+    if (nudge.text !== null)
+      return nudge.text;
     const lead = assist.onlyHand ? 'Only one hand fits. ' : '';
     if (asking) {
       const top = hinting ? assist.questions[0] : undefined;
@@ -266,7 +279,7 @@ export function TableGame({
         colors={view.myColors}
         numbers={notes.answers}
         fits={assist.fits}
-        highlight={remark?.clue ?? justAnswered}
+        highlight={remark?.clues ?? nudge.clues ?? justAnswered}
         clues={view.clues[me] ?? []}
         targeting={tile !== null}
         comparing={pick.kind === 'compare'}
@@ -285,6 +298,7 @@ export function TableGame({
         mode={entering || writing !== null ? 'pick' : 'cross'}
         cell={(n) => ({
           ...notepad.cell(n, entering ? NO_ANSWERS : notes.answers),
+          missed: nudge.answer.includes(n),
           disabled:
             entering && (seen.has(n) || view.supplyCounts[color(n)] <= 0),
         })}
@@ -335,7 +349,20 @@ export function TableGame({
         ) : (
           live &&
           tile === null &&
-          !trouble && (
+          !trouble &&
+          (nudge.text !== null ? (
+            <NudgeButtons
+              nudge={nudge}
+              onNext={() => {
+                setWriting(null);
+                notepad.say(null);
+                // The next taps cross out the answer, rather than enter a revealed tile.
+                if (nudge.step === 'where')
+                  setNotesAt(events.length);
+                nudge.next();
+              }}
+            />
+          ) : (
             <div className="side-row">
               {coaching && onlyHand &&
               !onlyHand.every((n, i) => n === notes.answers[i]) ? (
@@ -387,7 +414,7 @@ export function TableGame({
                 </button>
               )}
             </div>
-          )
+          ))
         )}
         <div className="side-row">
           {question ? (
@@ -418,6 +445,10 @@ export function TableGame({
           )}
         </div>
       </aside>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {nudge.answer.join(', ')}
+      </p>
 
       {open?.kind === 'opponent' && (
         <OpponentDialog view={view} id={open.id} name={nameOf(names, open.id)} onClose={() => setOpen(null)}>

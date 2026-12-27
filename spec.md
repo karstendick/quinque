@@ -9,7 +9,7 @@ Build Quinque, a single-page TypeScript and React app where one human plays a fi
 **In v1**
 
 - Solo games with 1–3 bots at three difficulty levels
-- A notepad, and four assist levels from none to full coaching
+- A notepad, and five assist levels from none to full coaching
 - A table companion for physical games against people, plus a post-game review that scores each question the user asked
 - Save and resume, and replay of any deal from its seed
 
@@ -155,7 +155,7 @@ The true state is still in browser memory, so a determined player can inspect it
 
 ### Saving
 
-Store `{ version, seed, config, actions, notes, maxAssist }` in `localStorage` after every action, and rebuild by replaying. `maxAssist` is the highest assist level used so far in the game, which the review reports. Wrap storage access in try/catch. Discard a save with an unknown version or a replay that fails, and tell the player.
+Store `{ version, seed, config, actions, notes, maxAssist }` in `localStorage` after every action, and rebuild by replaying. `maxAssist` is the highest assist level used so far in the game, which the review reports. Save assist levels by name, never by their place in the list, so that adding a level cannot change what a save means. Saves from before Nudges hold the numbers 0 to 3 for Off, Bookkeeping, Deductions and Coach. Wrap storage access in try/catch. Discard a save with an unknown version or a replay that fails, and tell the player.
 
 ## Inference
 
@@ -218,12 +218,13 @@ Levels differ only in how well the bot chooses reveals and questions. Every bot 
 
 ## Assist mode and review
 
-Assist is a setting with four levels, each adding to the one before. The player can change it at any point in a game.
+Assist is a setting with five levels, each adding to the one before. The player can change it at any point in a game.
 
 | Level | What it adds |
 | --- | --- |
 | Off | A blank notepad. The player crosses out everything by hand. |
 | Bookkeeping | Crosses out every number the player can see. Adds a “Check my notes” button. |
+| Nudges | Tells the player when they could rule out more numbers, and helps find them one step at a time. Also crosses out the numbers in another player’s trusted wrong guess. |
 | Deductions | Crosses out every number that appears in no candidate, and shows which numbers fit each slot and how many hands remain. |
 | Coach | Suggests the best reveal and question, and rates any question before it is asked. |
 
@@ -239,8 +240,24 @@ Assist works only from the player’s `PlayerView`. It must never use the true h
 At Deductions and above, tapping an automatically crossed number says why it is out. Use the first reason that applies:
 
 1. It is visible: “On Bot 2’s stand” or “In the pool”. In the companion, it may instead have been named in a trusted wrong guess.
-2. One clue rules it out alone, given the slot order and visible numbers. Name that clue and highlight it.
-3. Otherwise: “No remaining hand fits all your clues with this number.”
+2. No clue is needed: “58 cannot fit the order of your colors.”
+3. Otherwise, name and highlight a smallest set of clues that rules it out, given the slot order and visible numbers: “One clue rules out 14: …” or “37 and 28 together rule out 14.”
+
+### Nudges
+
+When the player’s turn starts, before they reveal a color, look for numbers they could rule out but have not crossed out. If there are any, help in steps, each only when asked for:
+
+1. **How many, and what kind:** “You can rule out 27 more: 12 from the color order, 12 from a single clue, 3 by combining clues.” Leave out any kind with none. This includes the first turn, before the player has any clues.
+2. **Where?** “Look at 37 and 28 together”, with those clues highlighted on the stand, or “Look at the order of your colors.”
+3. **Answer:** the numbers, outlined on the board, and why they are out. The player crosses them out.
+
+- Steps 2 and 3 cover the numbers that one set of clues rules out, fewest clues first. “Next” moves on to another set.
+- Always name every clue in the set. In simulated games, a set never needed more than four.
+- It is a nudge, not a block: the player can carry on with their turn at any step.
+- A dismissed nudge stays away until there is something new to find, even after a reload. It then counts everything missed, not only what is new.
+- In Live pacing it does not appear by itself. A “Missed any?” button offers the same help. The companion has no pacing, so there it always appears.
+- In the companion, showing the answer switches the board to notes, so that crossing out a number does not enter it as the revealed tile.
+- Notes record only that a number is not in the hand at all, so a nudge covers only numbers that are ruled out completely.
 
 ### Coach
 

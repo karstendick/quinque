@@ -40,6 +40,16 @@ describe('the player’s stand', () => {
     notch.click();
     expect(onNotch).toHaveBeenCalledWith(2);
   });
+
+  it('lights up several clues at once, and brings one forward if it would be hidden', () => {
+    const clues = [sorted(27, 2), sorted(31, 2), sorted(16, 2), sorted(25, 2), compared(28, 4, true)];
+    render(
+      <Stand colors={COLORS} numbers={[]} clues={clues} highlight={[clues[0]!, clues[4]!]} />,
+    );
+    const lit = [...document.querySelectorAll('.tile.lit')].map((el) => Number(el.textContent));
+    expect(lit).toEqual([27, 28]);
+    expect(numbers(screen.getByRole('button', { name: /^Notch 2/ }), '.sorted')).toEqual([16, 25, 27]);
+  });
 });
 
 describe('the clues dialog', () => {

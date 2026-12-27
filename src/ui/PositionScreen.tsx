@@ -100,7 +100,7 @@ export function PositionScreen({
         numbers={NO_ANSWERS}
         clues={view.clues[view.me] ?? []}
         fits={assist.fits}
-        highlight={remark?.clue ?? null}
+        highlight={remark?.clues ?? []}
         targeting={tile !== null}
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}

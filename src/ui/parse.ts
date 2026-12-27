@@ -34,9 +34,22 @@ export const parseColor = (x: unknown): Color => parseOption(COLORS, x);
 export const parsePlayer = (x: unknown): PlayerId => parseOption(playerIds(4), x);
 export const parsePlayerCount = (x: unknown): PlayerCount => parseOption(PLAYER_COUNTS, x);
 
-/** An assist level, or Off if it is not one. */
-export const parseAssist = (x: unknown): Assist =>
-  Object.values(ASSIST).find((level) => level === x) ?? ASSIST.off;
+const isAssistName = (x: unknown): x is keyof typeof ASSIST =>
+  typeof x === 'string' && Object.hasOwn(ASSIST, x);
+
+/**
+ * An assist level, or null if it is not one. Levels are saved by name, so that adding one never
+ * changes what a save means. Before there were nudges, they were saved as the numbers 0 to 3.
+ */
+export function parseAssist(x: unknown): Assist | null {
+  if (typeof x === 'number')
+    return [ASSIST.off, ASSIST.bookkeeping, ASSIST.deductions, ASSIST.coach][x] ?? null;
+  return isAssistName(x) ? ASSIST[x] : null;
+}
+
+/** The name to save an assist level under. */
+export const assistName = (level: Assist): string | undefined =>
+  Object.entries(ASSIST).find(([, value]) => value === level)?.[0];
 
 export function parseHand(x: unknown): Hand {
   const numbers = parseList(x);

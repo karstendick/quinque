@@ -9,6 +9,14 @@ export interface Deduction {
   readonly clues: readonly Clue[];
 }
 
+/** Numbers that the same clues rule out. */
+export interface DeductionGroup {
+  /** The same for any group with these clues. */
+  readonly key: string;
+  readonly clues: readonly Clue[];
+  readonly tiles: readonly Tile[];
+}
+
 /** The numbers each slot could hold if the viewer had no clues, ascending. */
 function numbersWithoutClues(view: PlayerView): Five<readonly Tile[]> {
   const excluded = excludedTiles(view);
@@ -121,4 +129,18 @@ export function missedDeductions(view: PlayerView, crossed: readonly Tile[]): De
       return clues ? [{ tile, clues }] : [];
     })
     .sort((a, b) => a.clues.length - b.clues.length || a.tile - b.tile);
+}
+
+/** Puts deductions that need the same clues together, keeping their order. */
+export function groupByClues(deductions: readonly Deduction[]): DeductionGroup[] {
+  const groups = new Map<string, DeductionGroup>();
+  for (const { tile, clues } of deductions) {
+    const key = clues
+      .map((clue) => clue.tile) // each tile is used for only one clue
+      .sort((a, b) => a - b)
+      .join();
+    const group = groups.get(key) ?? { key, clues, tiles: [] };
+    groups.set(key, { ...group, tiles: [...group.tiles, tile] });
+  }
+  return [...groups.values()];
 }

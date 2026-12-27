@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
-import type { Assist } from '../engine/coach';
+import { ASSIST, type Assist } from '../engine/coach';
 import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
 import { must } from '../engine/must';
 import type { Review } from '../engine/reviewScoring';
@@ -12,6 +12,7 @@ import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../eng
 import { viewFor } from '../engine/view';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import {
+  assistName,
   parseAction,
   parseAssist,
   parseList,
@@ -161,7 +162,7 @@ interface SavedGame {
   config: SoloConfig;
   actions: readonly Action[];
   notes: Notes;
-  maxAssist: Assist;
+  maxAssist: string | undefined;
 }
 
 export const toSave = (s: Session): SavedGame => ({
@@ -170,7 +171,7 @@ export const toSave = (s: Session): SavedGame => ({
   config: s.config,
   actions: s.actions,
   notes: s.notes,
-  maxAssist: s.maxAssist,
+  maxAssist: assistName(s.maxAssist),
 });
 
 function parseConfig(raw: unknown): SoloConfig {
@@ -190,7 +191,8 @@ export function fromSave(raw: unknown): Session {
     throw new Error('Unknown save version');
   if (!isSeed(r.seed))
     throw new Error('Unreadable seed');
-  const start = startSession(r.seed, parseConfig(r.config), parseAssist(r.maxAssist));
+  const maxAssist = parseAssist(r.maxAssist) ?? ASSIST.off;
+  const start = startSession(r.seed, parseConfig(r.config), maxAssist);
   const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
   return { ...s, notes: parseNotes(r.notes) };
 }

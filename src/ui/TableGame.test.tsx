@@ -27,7 +27,7 @@ const setup: TableSetup = {
   pool: [19, 21, 28, 37, 50],
 };
 
-function open(events: TableEvent[] = [], assist = 2) {
+function open(events: TableEvent[] = [], assist = 'deductions') {
   const session: TableSession = { setup, events, notes: EMPTY_NOTES, maxAssist: 0 };
   localStorage.setItem('quinque.table', JSON.stringify(toTableSave(session)));
   localStorage.setItem('quinque.settings', JSON.stringify({ assist }));
@@ -197,6 +197,47 @@ describe('table review', () => {
     for (const n of [3, 20, 27, 39, 41])
       click(number(n));
     expect(screen.queryByText(/^at most/)).toBeNull();
+  });
+});
+
+describe('nudges in a table game', () => {
+  const status = () => document.querySelector('.status')!.textContent;
+  // Emma's wrong guess names 1, 2, 3, 4 and 5, then the user has one clue.
+  const events: TableEvent[] = [
+    { type: 'declare', player: 1, correct: false, numbers: [1, 2, 3, 4, 5], trusted: true },
+    { type: 'reveal', player: 0, tile: 30 },
+    { type: 'myClue', clue: { kind: 'categorize', tile: 28, notch: 0 } },
+    { type: 'reveal', player: 2, tile: 32 },
+    { type: 'theirQuestion', player: 2, tile: 21, question: null },
+  ];
+
+  it('show the answer without a tap on it being entered as the revealed tile', () => {
+    open(events, 'nudges');
+    expect(number(3).getAttribute('aria-label')).toMatch(/ruled out/); // from the trusted guess
+    expect(status()).toMatch(/^You can rule out \d+ more: \d+ from the color order, \d+ from a single clue\.$/);
+    click(button('Where?'));
+    click(button('Answer'));
+    click(button('Next'));
+    expect(status()).toBe('Look at 28.');
+    expect(document.querySelector('.notch.lit')).toBe(button('Notch 0: 28'));
+    click(button('Answer'));
+    expect(status()).toMatch(/^28 rules out the \d+ outlined numbers: no numbers are lower than 28\./);
+
+    click(number(8));
+    expect(number(8).getAttribute('aria-label')).toMatch(/crossed out by you/);
+    const saved = JSON.parse(localStorage.getItem('quinque.table')!);
+    expect(saved.events).toHaveLength(events.length);
+    expect(saved.notes.crossed).toEqual([8]);
+
+    click(button('Done'));
+    click(button(/^Enter tiles/));
+    expect(status()).toMatch(/Tap the tile you reveal/);
+  });
+
+  it('come only on the user’s own turn', () => {
+    open(events.slice(0, 3), 'nudges');
+    expect(status()).toMatch(/Raj’s turn/);
+    expect(screen.queryByRole('button', { name: 'Where?' })).toBeNull();
   });
 });
 
