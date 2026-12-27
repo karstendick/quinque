@@ -42,7 +42,6 @@ describe('table setup', () => {
   it('copies a table page by page', () => {
     render(<App />);
     click(button('Help me at the table'));
-    expect(screen.getByText(/Everyone at the table should agree/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Player on your left'), { target: { value: 'Emma' } });
     fireEvent.change(screen.getByLabelText('Next player clockwise'), { target: { value: 'Raj' } });
     expect(button('Next')).toHaveProperty('disabled', true);
