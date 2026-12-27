@@ -64,7 +64,7 @@ describe('coach', () => {
   it('uses every kind of reason', () => {
     const kinds = new Set<string>();
     for (let i = 0; i < 40; i++) {
-      const g = { seed: `r${i}`, playSeed: `p${i}`, steps: 24, config: { players: 4, first: 0 } };
+      const g = { seed: i, playSeed: 1000 + i, steps: 24, config: { players: 4, first: 0 } };
       const s = last(playRandomly(g as Parameters<typeof playRandomly>[0], 0.02).states);
       for (const p of active(s)) {
         for (const n of ALL_TILES) {

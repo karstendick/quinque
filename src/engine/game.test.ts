@@ -4,7 +4,7 @@ import { type GameState, apply, legalActions, newGame, replay } from './game';
 import { makeRng } from './rng';
 import { RuleError } from './rules';
 import { ALL_TILES, COLORS, answer, color, dots } from './tiles';
-import { active, arbConfig, arbGame, playRandomly, wrongDeclaration } from './testing';
+import { active, arbConfig, arbGame, arbSeed, playRandomly, wrongDeclaration } from './testing';
 import type { Action, Hand, PlayerId, Tile } from './types';
 import { viewFor } from './view';
 
@@ -34,7 +34,7 @@ describe('tiles', () => {
 describe('setup', () => {
   it('deals one tile of each color to every hand and the pool', () => {
     fc.assert(
-      fc.property(fc.string(), arbConfig, (seed, config) => {
+      fc.property(arbSeed, arbConfig, (seed, config) => {
         const s = newGame(seed, config);
         for (const group of [...s.hands, s.pool]) {
           expect(group.map(color).sort()).toEqual([0, 1, 2, 3, 4]);
@@ -45,8 +45,8 @@ describe('setup', () => {
     );
   });
   it('deals the same tiles whoever starts', () => {
-    const a = newGame('x', { players: 3, first: 0 });
-    const b = newGame('x', { players: 3, first: 'random' });
+    const a = newGame(5, { players: 3, first: 0 });
+    const b = newGame(5, { players: 3, first: 'random' });
     expect({ ...b, toAct: 0 }).toEqual(a);
   });
 });
@@ -185,7 +185,7 @@ describe('properties on random play', () => {
 });
 
 describe('declaring', () => {
-  const start = newGame('declare', { players: 3, first: 0 });
+  const start = newGame(6, { players: 3, first: 0 });
   const revealed = apply(start, { type: 'reveal', player: 0, color: 3 });
 
   it('wins at once between another player’s reveal and question', () => {
@@ -193,7 +193,7 @@ describe('declaring', () => {
     expect(won.winner).toBe(2);
   });
   it('ends the turn and keeps the unused tile when the player to act is wrong', () => {
-    const numbers = wrongDeclaration(revealed, 0, makeRng('w'))!;
+    const numbers = wrongDeclaration(revealed, 0, makeRng(1))!;
     const after = apply(revealed, { type: 'declare', player: 0, numbers });
     expect(after).toMatchObject({ phase: 'reveal', toAct: 1 });
     expect(after.pool).toHaveLength(6);
@@ -218,7 +218,7 @@ describe('declaring', () => {
     }
   });
   it('skips eliminated players', () => {
-    const numbers = wrongDeclaration(start, 1, makeRng('w'))!;
+    const numbers = wrongDeclaration(start, 1, makeRng(1))!;
     let s = apply(start, { type: 'declare', player: 1, numbers });
     expect(s.toAct).toBe(0);
     s = apply(s, legalActions(s)[0]!);
@@ -229,7 +229,7 @@ describe('declaring', () => {
 
 describe('running out of supply', () => {
   it('leaves only declarations once nothing can be revealed', () => {
-    let s = newGame('dry', { players: 4, first: 0 });
+    let s = newGame(7, { players: 4, first: 0 });
     while (legalActions(s).length > 0) s = apply(s, legalActions(s)[0]!);
     expect(s.supply.flat()).toEqual([]);
     expect(s.phase).toBe('reveal');

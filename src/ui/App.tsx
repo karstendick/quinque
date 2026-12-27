@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { CopyDealLink } from './CopyDealLink';
 import { Game } from './Game';
 import { ReviewScreen } from './ReviewScreen';
 import { Setup, type SetupDefaults } from './Setup';
@@ -6,6 +7,7 @@ import { TableGame } from './TableGame';
 import { TableReview } from './TableReview';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
+import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { type SoloGame, useSoloGame } from './store';
 import { useTableGame } from './tableStore';
@@ -42,7 +44,11 @@ function SoloReview({
       maxAssist={game.maxAssist}
       onBack={onBack}
       onAgain={onAgain}
-    />
+    >
+      <CopyDealLink
+        deal={{ seed: game.seed, bots: (game.config.players - 1) as 1 | 2 | 3 }}
+      />
+    </ReviewScreen>
   );
 }
 
@@ -53,9 +59,28 @@ export function App() {
   const solo = useSoloGame();
   const table = useTableGame();
   const tableOpen = !!table.run && table.run.view.phase !== 'over';
-  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: '' });
+  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: null });
+  const [badLink, setBadLink] = useState(false);
 
-  const setUp = (seed: string) => {
+  // A shared deal, in the link that opened the app or one followed while it is open.
+  useEffect(() => {
+    const open = () => {
+      const deal: Deal | null | 'bad' = takeDeal();
+      if (deal === null) return;
+      setBadLink(deal === 'bad');
+      if (deal === 'bad') {
+        setScreen('start');
+        return;
+      }
+      setDefaults({ levels: Array(deal.bots).fill('medium'), seed: deal.seed });
+      setScreen('setup');
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
+
+  const setUp = (seed: number | null) => {
     setDefaults({ levels: solo.game?.config.levels ?? ['medium'], seed });
     setScreen('setup');
   };
@@ -74,7 +99,7 @@ export function App() {
   }
   if (screen === 'review' && solo.game) {
     return (
-      <SoloReview game={solo.game} onBack={() => setScreen('game')} onAgain={() => setUp('')} />
+      <SoloReview game={solo.game} onBack={() => setScreen('game')} onAgain={() => setUp(null)} />
     );
   }
   if (screen === 'table-review' && table.session) {
@@ -90,6 +115,7 @@ export function App() {
   if (screen === 'setup') {
     return (
       <Setup
+        key={defaults.seed}
         defaults={defaults}
         replacing={!!solo.summary && !solo.summary.over}
         settings={settings}
@@ -141,7 +167,8 @@ export function App() {
       tablePlayers={tableOpen && table.session ? table.session.setup.players.slice(1) : null}
       onTable={() => setScreen('table-setup')}
       onResumeTable={() => setScreen('table')}
-      onNew={() => setUp('')}
+      badLink={badLink}
+      onNew={() => setUp(null)}
       onResume={() => setScreen('game')}
       onReview={() => setScreen('review')}
       onReviewTable={table.run?.view.phase === 'over' ? () => setScreen('table-review') : null}

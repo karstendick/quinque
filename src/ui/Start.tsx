@@ -10,6 +10,7 @@ export function Start({
   summary,
   discarded,
   tablePlayers,
+  badLink,
   onNew,
   onResume,
   onTable,
@@ -19,6 +20,7 @@ export function Start({
 }: {
   summary: SavedSummary | null;
   discarded: boolean;
+  badLink: boolean;
   onNew: () => void;
   onResume: () => void;
   /** Opponents in an unfinished table game, if there is one. */
@@ -46,6 +48,11 @@ export function Start({
       {discarded && (
         <p className="notice" role="status">
           A saved game could not be read, so it was discarded.
+        </p>
+      )}
+      {badLink && (
+        <p className="notice" role="status">
+          That link to a deal is incomplete or damaged.
         </p>
       )}
       <div className="start-actions">
