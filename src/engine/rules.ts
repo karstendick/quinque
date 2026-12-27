@@ -49,7 +49,7 @@ export function questionsFor(pool: readonly Tile[]): Question[] {
 export function legalMoves(view: PlayerView): (RevealAction | AskAction)[] {
   if (view.toAct !== view.me) return [];
   if (view.phase === 'reveal') {
-    return COLORS.filter((c) => (view.supplyCounts[c] ?? 0) > 0).map((c) => ({
+    return COLORS.filter((c) => view.supplyCounts[c] > 0).map((c) => ({
       type: 'reveal',
       player: view.me,
       color: c,
@@ -101,7 +101,7 @@ export function checkAction(view: PlayerView, action: Action): RuleError | null 
     );
   }
   if (action.type === 'reveal') {
-    return (view.supplyCounts[action.color] ?? 0) > 0
+    return view.supplyCounts[action.color] > 0
       ? null
       : new RuleError('no-supply', 'No tiles of that color are left.');
   }
