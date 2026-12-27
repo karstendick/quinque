@@ -1,7 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { APP_NAME } from './src/ui/appName.ts';
 
 export default defineConfig({
   base: './', // works from any path on any static host
@@ -12,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
-        name: APP_NAME,
-        short_name: APP_NAME,
+        name: 'Quinque',
+        short_name: 'Quinque',
         description: 'A five-tile deduction game',
         display: 'standalone',
         background_color: '#12161d',
