@@ -215,9 +215,11 @@ function toView(setup: TableSetup, table: TableState): PlayerView {
   };
 }
 
+/** What replaying the log gives: the table it leads to, and the entry it stopped at, if any. */
 export interface TableReplay {
   /** The table after every entry before the first impossible one. */
   readonly view: PlayerView;
+  /** The first entry that cannot have happened, and why. */
   readonly error: { readonly index: number; readonly message: string } | null;
 }
 
