@@ -495,7 +495,7 @@ Settled choices should not be reopened during implementation. For open ones, use
 
 | Decision | Choice | State |
 | --- | --- | --- |
-| App name | Quinque, kept in one constant | Settled |
+| App name | Quinque, kept in one constant (the page title in `index.html` repeats it) | Settled |
 | Human and bot both ready to declare | Human gets first chance; Relaxed pacing by default, Live as an option | Settled |
 | Unused tile after a wrong guess mid-turn | Stays in the pool | Settled |
 | What a wrong guess reveals | The numbers named, and only that the guess was wrong | Settled |
