@@ -1,6 +1,6 @@
-import { boardNumber, button, choose, expect, poolTiles, test } from './helpers';
+import { askQuestion, boardNumber, button, choose, expect, poolTiles, test } from './helpers';
 
-test('a table game is set up and the opponents’ turns are entered', async ({ page }) => {
+test('a table game is set up and a round is entered', async ({ page }) => {
   // The spec's worked example.
   await page.goto('/');
   await button(page, 'Help me at the table').click();
@@ -37,8 +37,12 @@ test('a table game is set up and the opponents’ turns are entered', async ({ p
   await boardNumber(page, 32).click();
   await button(page, /^21,/).and(poolTiles(page)).click();
 
-  // The user's own reveal.
+  // The user reveals, asks about 19, and enters the answer: one number is lower.
   await expect(status).toContainText(/your turn/i);
   await boardNumber(page, 1).click();
   await expect(poolTiles(page)).toHaveCount(6);
+  await askQuestion(page, { poolTile: 0 }, 'Enter answer');
+  await page.getByRole('dialog').getByRole('button', { name: '1 lower' }).click();
+  await expect(button(page, 'Notch 1: 19')).toBeVisible();
+  await expect(status).toContainText('Emma’s turn');
 });

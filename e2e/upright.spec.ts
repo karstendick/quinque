@@ -1,4 +1,5 @@
-import { expect, poolTiles, startSolo, test, button, boardNumber } from './helpers';
+import { expectToFit } from './fit';
+import { boardNumber, button, expect, poolTiles, startSolo, test } from './helpers';
 
 const PROMPT = /Turn your phone sideways to play/;
 
@@ -20,6 +21,7 @@ test('turning the phone upright and back continues the same game', async ({
     // An open folding phone has room to play upright.
     await expect(poolTiles(page).first()).toBeInViewport();
     await expect(page.getByText(PROMPT)).toBeHidden();
+    await expectToFit(page);
     await boardNumber(page, 34).click();
     await expect(boardNumber(page, 34)).toHaveAccessibleName(/crossed out by you/);
   } else

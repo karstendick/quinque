@@ -49,7 +49,6 @@ export default defineConfig<PhoneOptions>({
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
   projects: [

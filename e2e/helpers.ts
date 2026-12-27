@@ -1,4 +1,4 @@
-import { type Page, type ViewportSize, test as base, expect } from '@playwright/test';
+import { type Page, type ViewportSize, expect, test as base } from '@playwright/test';
 
 export interface PhoneOptions {
   /** The screen when the phone is held upright. The usual viewport is landscape. */
@@ -40,7 +40,7 @@ export async function choose(page: Page, question: string, option: string): Prom
   await expect(group.getByRole('radio', { name: option, exact: true })).toBeChecked();
 }
 
-/** Starts a solo game from the start screen, with the most text the game shows. */
+/** Starts a solo game from the start screen. */
 export async function startSolo(
   page: Page,
   { bots = 1, first = 'You' }: { bots?: 1 | 2 | 3; first?: string } = {},
@@ -51,4 +51,47 @@ export async function startSolo(
   await choose(page, 'Who goes first?', first);
   await button(page, 'Start').click();
   await expect(poolTiles(page)).toHaveCount(5);
+}
+
+export interface QuestionToAsk {
+  /** Its place in the pool, from 0. */
+  poolTile: number;
+  /** Asks "Same dots?" about this tile on the stand, from 1. Otherwise asks "Sort it". */
+  sameDotsAsTile?: number;
+}
+
+/** Asks a question. The table companion takes the answer next, so it says "Enter answer". */
+export async function askQuestion(
+  page: Page,
+  { poolTile, sameDotsAsTile }: QuestionToAsk,
+  confirm: 'Ask' | 'Enter answer',
+  afterEachTap: () => Promise<void> = async () => {},
+): Promise<void> {
+  await poolTiles(page).nth(poolTile).click();
+  await expect(button(page, 'Sort it')).toBeVisible();
+  await afterEachTap();
+  if (sameDotsAsTile === undefined)
+    await button(page, 'Sort it').click();
+  else {
+    await button(page, 'Same dots?').click();
+    await afterEachTap();
+    await button(page, new RegExp(`^Same dots\\? Tile ${sameDotsAsTile},`)).click();
+  }
+  await expect(button(page, confirm)).toBeVisible();
+  await afterEachTap();
+  await button(page, confirm).click();
+}
+
+/** Taps Continue through the bots' turns until the player can reveal a tile. */
+export async function continueToYourTurn(
+  page: Page,
+  afterEachTap: () => Promise<void> = async () => {},
+): Promise<void> {
+  const status = page.locator('.status');
+  while (!(await button(page, /^Reveal red/).isVisible())) {
+    const before = await status.innerText();
+    await button(page, 'Continue').click();
+    await expect(status).not.toHaveText(before);
+    await afterEachTap();
+  }
 }

@@ -1,13 +1,25 @@
-import { boardNumber, button, expect, poolTiles, startSolo, test } from './helpers';
+import {
+  askQuestion,
+  boardNumber,
+  button,
+  continueToYourTurn,
+  expect,
+  poolTiles,
+  startSolo,
+  test,
+} from './helpers';
 
 test('a solo game runs from Start to the review', async ({ page }) => {
   await startSolo(page);
   await button(page, /^Reveal red/).click();
   await expect(poolTiles(page)).toHaveCount(6);
+  await askQuestion(page, { poolTile: 0 }, 'Ask');
+  await expect(poolTiles(page)).toHaveCount(5);
+  await continueToYourTurn(page);
 
   // A possible but wrong guess: against one bot, that ends the game.
   await button(page, 'Declare').click();
-  for (const n of [1, 2, 3, 4, 5])
+  for (const n of [4, 8, 11, 12, 15])
     await boardNumber(page, n).click();
   await button(page, 'Confirm').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Declare' }).click();
