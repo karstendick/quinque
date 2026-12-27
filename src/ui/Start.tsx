@@ -7,11 +7,13 @@ import { plural } from './text';
 export function Start({
   summary,
   discarded,
+  badLink,
   onNew,
   onResume,
 }: {
   summary: SavedSummary | null;
   discarded: boolean;
+  badLink: boolean;
   onNew: () => void;
   onResume: () => void;
 }) {
@@ -31,6 +33,11 @@ export function Start({
       {discarded && (
         <p className="notice" role="status">
           Your saved game could not be read, so it was discarded.
+        </p>
+      )}
+      {badLink && (
+        <p className="notice" role="status">
+          That link to a deal is incomplete or damaged.
         </p>
       )}
       <div className="start-actions">

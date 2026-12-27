@@ -79,7 +79,7 @@ Any player still in the game may declare at any moment, including during someone
 
 A pure TypeScript engine holds all rules and reasoning. React only renders a player’s view and dispatches actions.
 
-**Stack:** Vite, React, TypeScript in strict mode, Vitest, a property-testing library such as fast-check. Use `useReducer` for state; add no state library.
+**Stack:** Vite, React, TypeScript in strict mode, Vitest, a property-testing library such as fast-check. Use `useReducer` for state; add no state library. Use `pure-rand` for random numbers (its `mersenne` generator and `uniformInt`), pinned to an exact version because an upgrade could change what a seed deals.
 
 ```text
 src/engine/
@@ -141,7 +141,7 @@ interface PlayerView {
 ### Rules the code must keep
 
 1. `apply(state, action)` is pure and rejects illegal actions with a typed error.
-2. All rules randomness happens in `newGame(seed, config)`. After the shuffle, a game is fully determined by its seed, config and action list.
+2. All rules randomness happens in `newGame(seed, config)`. After the shuffle, a game is fully determined by its seed, config and action list. A seed is a whole number from 0 to 2³² − 1.
 3. `PlayerView` never contains the order of the supply or the seed, and has the player’s own numbers only once they are eliminated or the game is over. The seed would reveal every tile.
 4. Bots, coach and UI accept only a `PlayerView`. Enforce this with an ESLint import restriction so they cannot import `GameState`. The exceptions are the store that owns the state and `review.ts`.
 5. `src/engine` imports nothing from React, the DOM or `src/ui`.
@@ -352,7 +352,9 @@ Design for a phone held in landscape first, then scale the same layout up for ta
 
 ### Setup
 
-Number of bots, a level for each bot, assist level, who goes first (any player or Random), and an optional seed. Ask who goes first before every game, including rematches: nothing is preselected or remembered, and the game cannot start until the player chooses. Show “Resume” when a saved game exists.
+Number of bots, a level for each bot, assist level, and who goes first (any player or Random). Every new game gets a random seed; nobody has to see or type one. Ask who goes first before every game, including rematches: nothing is preselected or remembered, and the game cannot start until the player chooses. Show “Resume” when a saved game exists.
+
+**Sharing a deal:** the game menu and the review offer “Copy link to this deal”. The link holds the seed and the number of bots, since the same seed deals differently to a different number of players. Opening it shows Setup with both already set, and still asks who goes first. It does not replace a saved game until the player starts. The same link serves testing and development.
 
 ### Game layout
 
