@@ -29,8 +29,12 @@ export class RuleError extends Error {
 /** Every number this player can see: other stands, the pool, and tiles used in clues. */
 export function visibleTiles(view: PlayerView): Set<Tile> {
   const seen = new Set<Tile>(view.pool);
-  for (const o of view.others) for (const n of o.hand) seen.add(n);
-  for (const clues of Object.values(view.clues)) for (const c of clues) seen.add(c.tile);
+  for (const o of view.others)
+    for (const n of o.hand)
+      seen.add(n);
+  for (const clues of Object.values(view.clues))
+    for (const c of clues)
+      seen.add(c.tile);
   return seen;
 }
 
@@ -47,7 +51,8 @@ export function questionsFor(pool: readonly Tile[]): Question[] {
 
 /** Legal reveals and questions for the viewer. Declarations are checked by checkDeclaration. */
 export function legalMoves(view: PlayerView): (RevealAction | AskAction)[] {
-  if (view.toAct !== view.me) return [];
+  if (view.toAct !== view.me)
+    return [];
   if (view.phase === 'reveal') {
     return COLORS.filter((c) => view.supplyCounts[c] > 0).map((c) => ({
       type: 'reveal',
@@ -63,7 +68,8 @@ export function legalMoves(view: PlayerView): (RevealAction | AskAction)[] {
 
 /** Why a declaration would be rejected, or null if it would be accepted (right or wrong). */
 export function checkDeclaration(view: PlayerView, numbers: readonly unknown[]): RuleError | null {
-  if (view.phase === 'over') return new RuleError('game-over', 'The game is over.');
+  if (view.phase === 'over')
+    return new RuleError('game-over', 'The game is over.');
   if (view.eliminated.includes(view.me)) {
     return new RuleError('eliminated', 'You have already used your guess.');
   }
@@ -88,12 +94,15 @@ export function checkDeclaration(view: PlayerView, numbers: readonly unknown[]):
 
 /** Why the viewer may not take this action, or null if it is legal. */
 export function checkAction(view: PlayerView, action: Action): RuleError | null {
-  if (view.phase === 'over') return new RuleError('game-over', 'The game is over.');
-  if (action.type === 'declare') return checkDeclaration(view, action.numbers);
+  if (view.phase === 'over')
+    return new RuleError('game-over', 'The game is over.');
+  if (action.type === 'declare')
+    return checkDeclaration(view, action.numbers);
   if (action.type !== 'reveal' && action.type !== 'ask') {
     return new RuleError('unknown-action', 'Unknown action.');
   }
-  if (view.toAct !== view.me) return new RuleError('not-your-turn', 'It is not your turn.');
+  if (view.toAct !== view.me)
+    return new RuleError('not-your-turn', 'It is not your turn.');
   if (view.phase !== action.type) {
     return new RuleError(
       'wrong-phase',
@@ -106,7 +115,8 @@ export function checkAction(view: PlayerView, action: Action): RuleError | null 
       : new RuleError('no-supply', 'No tiles of that color are left.');
   }
   const q = action.question;
-  if (!view.pool.includes(q.tile)) return new RuleError('not-in-pool', 'Use a tile from the pool.');
+  if (!view.pool.includes(q.tile))
+    return new RuleError('not-in-pool', 'Use a tile from the pool.');
   if (q.kind === 'compare' && !SLOTS.includes(q.slot)) {
     return new RuleError('bad-slot', 'Choose one of your five tiles.');
   }

@@ -16,14 +16,16 @@ export const isSeed = (n: unknown): n is number =>
  * faster generators do not: their first draws follow the seed.
  */
 export function makeRng(seed: number): Rng {
-  if (!isSeed(seed)) throw new Error(`A seed is a whole number from 0 to ${MAX_SEED}`);
+  if (!isSeed(seed))
+    throw new Error(`A seed is a whole number from 0 to ${MAX_SEED}`);
   return mersenne(seed);
 }
 
 export const randomInt = (rng: Rng, below: number): number => uniformInt(rng, 0, below - 1);
 
 export function pick<T>(rng: Rng, items: readonly T[]): T {
-  if (items.length === 0) throw new Error('Cannot pick from an empty list');
+  if (items.length === 0)
+    throw new Error('Cannot pick from an empty list');
   return must(items[randomInt(rng, items.length)]);
 }
 

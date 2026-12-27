@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
 const noGameState = {
@@ -17,6 +18,15 @@ export default tseslint.config(
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    // The body of an `if`, `for` or `while` starts on its own line, with or without braces.
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      '@stylistic/nonblock-statement-body-position': ['error', 'below'],
+      '@stylistic/indent': ['error', 2, { SwitchCase: 1 }],
+      '@stylistic/no-trailing-spaces': 'error',
     },
   },
   {

@@ -60,9 +60,11 @@ export function legalActions(state: GameState): (RevealAction | AskAction)[] {
 export function apply(state: GameState, action: Action): GameState {
   const { player } = action;
   const hand = state.hands[player];
-  if (!hand) throw new RuleError('not-a-player', 'There is no such player.');
+  if (!hand)
+    throw new RuleError('not-a-player', 'There is no such player.');
   const error = checkAction(viewFor(state, player), action);
-  if (error) throw error;
+  if (error)
+    throw error;
 
   switch (action.type) {
     case 'reveal': {
@@ -107,7 +109,8 @@ function declare(state: GameState, player: PlayerId, hand: Hand, numbers: Hand):
       winner,
     };
   }
-  if (state.toAct !== player) return { ...state, eliminated, wrongGuesses };
+  if (state.toAct !== player)
+    return { ...state, eliminated, wrongGuesses };
   return {
     ...state,
     eliminated,
