@@ -28,3 +28,42 @@ jobs:
 
       - name: Build project
         run: npm run build
+
+  e2e-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps --only-shell chromium webkit firefox
+
+      # Inter is about as wide as the font iPhones use. Linux's own is much wider, so text that
+      # fits a phone would not fit here.
+      - name: Install a font like the iPhone's
+        run: |
+          sudo apt-get install -y fonts-inter
+          mkdir -p ~/.config/fontconfig
+          echo '<fontconfig><match><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

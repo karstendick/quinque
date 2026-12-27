@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vitest/config';
 import { SETTINGS_KEY, storageKey } from './src/ui/storage.ts';
 
 // Set to the preview's folder name when building a branch preview, and unset for the live site.
@@ -8,6 +8,7 @@ const isPreview = Boolean(process.env.VITE_PREVIEW);
 
 export default defineConfig({
   base: './', // works from any path on any static host
+  test: { dir: 'src' }, // the tests in e2e/ are Playwright's
   plugins: [
     react(),
     {
