@@ -47,19 +47,19 @@ for (const bots of [1, 3] as const) {
 
 test('a turn tried again from the review fits', async ({ page }) => {
   const fits = () => expectToFit(page);
-  await startSolo(page);
+  await startSolo(page, { bots: 3 }); // the most racks, so the least room for the rest
   await button(page, /^Reveal red/).click();
   await expect(poolTiles(page)).toHaveCount(6);
   await askQuestion(page, { poolTile: 0 }, 'Ask');
   await expect(poolTiles(page)).toHaveCount(5);
 
-  // A possible but wrong guess: against one bot, that ends the game.
+  // A possible but wrong guess, which lets the player leave for the review.
   await button(page, 'Declare').click();
-  for (const n of [4, 8, 11, 12, 15])
+  for (const n of [4, 8, 16, 27, 30])
     await boardNumber(page, n).click();
   await button(page, 'Confirm').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Declare' }).click();
-  await button(page, 'Review').click();
+  await button(page, 'Go to review').click();
 
   await button(page, 'Try reveal again, round 1').click();
   await fits();

@@ -18,27 +18,49 @@ export interface StandProps {
   target?: Slot | null;
   activeSlot?: Slot | null;
   highlight?: Clue | null;
-  onNotch?: () => void;
+  onNotch?: (notch: Notch) => void;
   onSlot?: (slot: Slot) => void;
 }
 
-function Chips({ clues, max, highlight }: { clues: readonly Clue[]; max: number; highlight?: Clue | null | undefined }) {
-  const extra = clues.length > max ? clues.length - max + 1 : 0;
-  const shown = extra > 0 ? clues.slice(clues.length - max + 1) : clues;
+interface TilesProps {
+  clues: readonly Clue[];
+  highlight?: Clue | null | undefined;
+}
+
+/** Tiles sorted into one notch: the newest in front, with two more numbers showing behind it. */
+function Sorted({ clues, highlight }: TilesProps) {
+  const extra = clues.length - 3;
   return (
-    <span className="chips">
-      {extra > 0 && <span className="chip-more">+{extra}</span>}
-      {shown.map((c) => (
-        <span key={c.tile} className={`chip ${c === highlight ? 'lit' : ''}`}>
-          {c.kind === 'compare' && <span className="chip-sign">{c.same ? '=' : '≠'}</span>}
-          <TileFace tile={c.tile} />
-        </span>
+    <span className={`sorted ${extra > 0 ? 'crowded' : ''}`}>
+      {extra > 0 && <span className="more">+{extra}</span>}
+      {clues.slice(-3).map((c) => (
+        <TileFace key={c.tile} tile={c.tile} className={c === highlight ? 'lit' : ''} />
       ))}
     </span>
   );
 }
 
-/** Five slots with six notches around them, lowest to highest. */
+/** Tiles in front of the one they were compared with: upright if the dots match, else turned. */
+function Compared({ clues, highlight }: TilesProps) {
+  const extra = clues.length - 2;
+  const shown = clues.slice(-2).filter((c) => c.kind === 'compare');
+  const matches = shown.filter((c) => c.same);
+  const others = shown.filter((c) => !c.same);
+  return (
+    <>
+      {extra > 0 && <span className="more">+{extra}</span>}
+      <span className={`compared ${matches.length > 1 ? 'abreast' : ''}`}>
+        {[...matches, ...others].map((c) => (
+          <span key={c.tile} className={c.same ? 'upright' : 'turned'}>
+            <TileFace tile={c.tile} className={c === highlight ? 'lit' : ''} />
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
+/** One rack: five slots with six notches around them, lowest to highest. */
 export function Stand(p: StandProps) {
   const notch = (n: Notch) => {
     const clues = p.clues.filter((c) => c.kind === 'categorize' && c.notch === n);
@@ -51,10 +73,10 @@ export function Stand(p: StandProps) {
         type="button"
         className={`notch ${lit ? 'lit' : ''}`}
         aria-label={label}
-        onClick={() => p.onNotch?.()}
+        onClick={() => p.onNotch?.(n)}
       >
-        <span className="notch-line" />
-        <Chips clues={clues} max={2} highlight={p.highlight} />
+        <span className="dent" />
+        <Sorted clues={clues} highlight={p.highlight} />
       </button>
     );
   };
@@ -87,7 +109,7 @@ export function Stand(p: StandProps) {
             <span className="tile-number">{number}</span>
           )}
         </span>
-        {clues.length > 0 && <Chips clues={clues} max={2} highlight={p.highlight} />}
+        {clues.length > 0 && <Compared clues={clues} highlight={p.highlight} />}
       </button>
     );
   };

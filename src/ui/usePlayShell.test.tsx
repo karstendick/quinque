@@ -46,7 +46,7 @@ afterEach(() => {
 describe('the prompt to turn the phone', () => {
   it.each([
     ['an ordinary phone held upright', 440, 760, true],
-    ['an ordinary phone held sideways', 667, 330, false],
+    ['an ordinary phone held sideways', 726, 340, false],
     ['a closed folding phone held sideways', 594, 420, false],
     ['an open folding phone held upright', 669, 867, false],
     ['a tablet held upright', 820, 1180, false],

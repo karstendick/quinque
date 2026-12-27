@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
 import { completeHand } from '../engine/tiles';
-import type { PlayerId, Tile } from '../engine/types';
+import type { Notch, PlayerId, Tile } from '../engine/types';
 import { Board } from './Board';
 import { CopyDealLink } from './CopyDealLink';
+import { CluesDialog } from './CluesDialog';
 import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
-import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { AppearanceChoice, SettingsForm } from './SettingsForm';
@@ -38,7 +38,8 @@ import { useQuestionPick } from './useQuestionPick';
 
 type Open =
   | { kind: 'opponent'; id: PlayerId }
-  | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' | 'tutorial' }
+  | { kind: 'log' | 'menu' | 'confirm' | 'hint' | 'tutorial' }
+  | { kind: 'clues'; notch: Notch | null }
   | null;
 
 const FINISH_MS = 500;
@@ -241,14 +242,14 @@ export function Game({
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}
         activeSlot={tile === null && !draft ? writing : null}
-        onNotch={() => setOpen({ kind: 'clues' })}
+        onNotch={(notch) => setOpen({ kind: 'clues', notch })}
         onSlot={(s) => {
           if (tile !== null)
             pick.chooseSlot(s);
           else if (!draft && !view.myHand)
             setWriting(writing === s ? null : s);
           else
-            setOpen({ kind: 'clues' });
+            setOpen({ kind: 'clues', notch: null });
         }}
       />
 
@@ -382,7 +383,13 @@ export function Game({
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === 'clues' && <OwnCluesDialog view={view} onClose={() => setOpen(null)} />}
+      {open?.kind === 'clues' && (
+        <CluesDialog
+          clues={view.clues[view.me] ?? []}
+          notch={open.notch}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {open?.kind === 'hint' && (
         <HintDialog
           assist={assist}

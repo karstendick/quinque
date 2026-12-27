@@ -4,15 +4,15 @@ import { must } from '../engine/must';
 import { isPlaying, visibleTiles } from '../engine/rules';
 import { type TableEvent, type TableReplay, opponentCandidates, replayTable, suspects } from '../engine/table';
 import { color, playerIds } from '../engine/tiles';
-import type { PlayerId, PlayerView } from '../engine/types';
+import type { Notch, PlayerId, PlayerView } from '../engine/types';
 import { Board } from './Board';
 import { Choice } from './Choice';
+import { CluesDialog } from './CluesDialog';
 import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { AnswerDialog, DeclareDialog, EditEventDialog, TheirQuestionDialog } from './EventForm';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
-import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { AppearanceChoice, AssistChoice } from './SettingsForm';
@@ -43,7 +43,8 @@ import { useQuestionPick } from './useQuestionPick';
 type Open =
   | { kind: 'opponent'; id: PlayerId }
   | { kind: 'edit' | 'their-question'; index: number }
-  | { kind: 'history' | 'menu' | 'clues' | 'hint' | 'answer' | 'declare' | 'trouble' }
+  | { kind: 'history' | 'menu' | 'hint' | 'answer' | 'declare' | 'trouble' }
+  | { kind: 'clues'; notch: Notch | null }
   | null;
 
 /** Follows a physical game: the user enters what happens, and the app reasons from their seat. */
@@ -271,7 +272,7 @@ export function TableGame({
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}
         activeSlot={tile === null ? writing : null}
-        onNotch={() => setOpen({ kind: 'clues' })}
+        onNotch={(notch) => setOpen({ kind: 'clues', notch })}
         onSlot={(s) => {
           if (tile !== null)
             pick.chooseSlot(s);
@@ -443,7 +444,13 @@ export function TableGame({
           )}
         </OpponentDialog>
       )}
-      {open?.kind === 'clues' && <OwnCluesDialog view={view} onClose={() => setOpen(null)} />}
+      {open?.kind === 'clues' && (
+        <CluesDialog
+          clues={view.clues[me] ?? []}
+          notch={open.notch}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {open?.kind === 'hint' && (
         <HintDialog
           assist={assist}

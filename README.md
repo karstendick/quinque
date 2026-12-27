@@ -4,7 +4,7 @@ A five-tile deduction game for the browser. See [spec.md](spec.md).
 
 Play it at https://karstendick.github.io/quinque/
 
-Needs Node 22 or later. `.nvmrc` records the version CI uses, and `nvm use` picks it up.
+Needs Node 26 or later. `.nvmrc` records the version CI uses, and `nvm use` picks it up.
 
 ```sh
 npm install

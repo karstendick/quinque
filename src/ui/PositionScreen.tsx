@@ -1,10 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { TurnChoice } from '../engine/choices';
 import { ASSIST } from '../engine/coach';
-import type { PlayerId, PlayerView } from '../engine/types';
+import type { Notch, PlayerId, PlayerView } from '../engine/types';
 import { Board } from './Board';
+import { CluesDialog } from './CluesDialog';
 import { OpponentDialog, Opponents } from './Opponents';
-import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { Stand } from './Stand';
@@ -17,7 +17,10 @@ import { useNotepad } from './useNotepad';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 import { useQuestionPick } from './useQuestionPick';
 
-type Open = { kind: 'opponent'; id: PlayerId } | { kind: 'clues' } | null;
+type Open =
+  | { kind: 'opponent'; id: PlayerId }
+  | { kind: 'clues'; notch: Notch | null } // null for all of them
+  | null;
 
 /**
  * One position, laid out like a game, with one choice to make: a color to reveal or a question
@@ -101,10 +104,10 @@ export function PositionScreen({
         targeting={tile !== null}
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}
-        onNotch={() => setOpen({ kind: 'clues' })}
+        onNotch={(notch) => setOpen({ kind: 'clues', notch })}
         onSlot={(slot) => {
           if (tile === null)
-            setOpen({ kind: 'clues' });
+            setOpen({ kind: 'clues', notch: null });
           else
             pick.chooseSlot(slot);
         }}
@@ -152,7 +155,13 @@ export function PositionScreen({
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === 'clues' && <OwnCluesDialog view={view} onClose={() => setOpen(null)} />}
+      {open?.kind === 'clues' && (
+        <CluesDialog
+          clues={view.clues[view.me] ?? []}
+          notch={open.notch}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {children}
       {upright && <TurnPrompt leaveText={leaveText} onLeave={onLeave} />}
     </main>
