@@ -215,6 +215,8 @@ describe('asking a question', () => {
   it('never asks from a notch', () => {
     pickTile();
     click(button('Notch 2, empty'));
+    expect(screen.getByRole('dialog', { name: 'Between your tiles 2 and 3' })).toBeTruthy();
+    click(button('All your clues'));
     expect(screen.getByRole('dialog', { name: 'Your clues' })).toBeTruthy();
     click(button('Close'));
     expect(pressed('Sort it')).toBe('false');

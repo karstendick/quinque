@@ -350,7 +350,7 @@ Review the user’s turns exactly as in a solo game. After the game, the user ma
 
 ## Interface
 
-Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling in 667 × 330 px, a small phone with browser bars showing, and in 594 × 368 px, a closed folding phone. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
+Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling on the two smallest screens we support, with browser bars showing: 594 × 368 px, a closed iPhone Duo and the narrowest, and 726 × 340 px, an iPhone 17e and the shortest. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
 
 ### Setup
 
@@ -360,11 +360,13 @@ Number of bots, a level for each bot, assist level, and who goes first (any play
 
 ### Game layout
 
-Mirror sitting at the table: opponents at the far side, shared tiles in the middle, your own things nearest you. The number board is the main element and takes at least half the screen height.
+Mirror sitting at the table: opponents at the far side, shared tiles in the middle, your own things nearest you. The number board is the main element and takes about half the screen height or more.
 
 ```text
 +--------------------------------------------------------------+
-| Opponent 1  [][][][][] | Opponent 2  [][][][][] | Opponent 3  |
+| Opponent 1   . [  ] . [  ] . [  ] . [  ] . [  ] .             |
+| Opponent 2   . [  ] . [  ] . [  ] . [  ] . [  ] .             |
+| Opponent 3   . [  ] . [  ] . [  ] . [  ] . [  ] .             |
 +--------------------------------------------------------------+
 | Pool  [] [] [] [] [] []        Supply  [9] [9] [8] [9] [9]    |
 +--------------------------------------------------------------+
@@ -380,16 +382,22 @@ Mirror sitting at the table: opponents at the far side, shared tiles in the midd
 
 From top to bottom:
 
-1. **Opponents:** side by side in one row, clockwise from the player on your left, each with a name, five numbered tiles and a marker for whose turn it is. Tap one to expand their clues.
+1. **Opponents:** clockwise from the player on your left, each with a name, a marker for whose turn it is, and a rack like yours that shows their five numbers and their clues.
+   - Where the screen has height to spare, such as an iPhone Duo or a desktop, each rack is a row across the screen and shows every clue. Tiles shrink when three or more share a place.
+   - On shorter screens, such as other iPhones, the racks sit side by side. When a place is full, show its newest two tiles and count the rest, such as “+2”.
+   - Tap a rack to read its clues in words, including questions that were not recorded.
 2. **Pool and supply:** one row, with the face-up tiles on the left and the five supply piles, showing color and tiles left, on the right.
-3. **Your stand:** one row with five slots, lowest to highest, and six notches between and around them. Each slot shows its tile’s color and doubles as the answer box where you write your number. Categorized tiles sit in their notch. Compared tiles sit against their slot, marked “same” or “different”.
+3. **Your stand:** one continuous rack holding your five tiles, lowest to highest, with six notches cut into its top edge between and around them. Each slot shows its tile’s color and doubles as the answer box where you write your number.
+   - Categorized tiles sit in their notch, the newest in front. Up to three numbers show, and a badge counts the rest. Tap a notch to see just its tiles, or from there all your clues.
+   - Compared tiles stand in front of the tile they were compared with: upright if the dots match, and on their side if they do not. Nothing is tilted, and there is no “=” or “≠”. The tutorial explains this, and screen readers hear each answer in words. Two show, and a badge counts the rest.
+   - Tapping one of your tiles writes a number or picks it for a question, even with used tiles in front of it.
 4. **Number board:** all 60 numbers, 12 columns by 5 rows, one color per row.
 
 A narrow column beside the board holds one line saying what to do now, plus Hint and Declare. Declare is always available, on every player’s turn.
 
-At 667 × 330 px, allow about 36 px for opponents, 44 px for pool and supply, 52 px for your stand and 180 px for the board. On taller screens, give the board most of the extra height.
+With three opponents at 726 × 340 px, allow about 43 px for opponents, 45 px for pool and supply, 54 px for your stand and 183 px for the board. At 594 × 368 px, the same rows are about 71, 39, 46 and 199 px. On taller screens, give the board most of the extra height.
 
-If a stand collects more clue tiles than fit, stack them and expand on tap. Keep controls clear of the camera notch and rounded corners.
+Keep controls clear of the camera notch and rounded corners.
 
 The table companion uses the same number board to enter tiles.
 
@@ -423,7 +431,7 @@ Tapping only; do not require dragging.
 ### Accessibility
 
 - Never rely on color alone: give each color a letter or pattern, and show dots on every visible tile.
-- Tap targets are at least 44 px, except number board cells, which may go down to 36 px tall on the smallest phones. Opponents’ tiles can be smaller, because the whole group is one target.
+- Tap targets are at least 44 px, except number board cells, which may go down to 36 px tall on the smallest phones. Opponents’ racks can be shorter too, because they already show their clues and tapping one only puts them in words.
 - Everything works by keyboard, and answers are announced to screen readers.
 - Respect the device’s reduced-motion setting.
 - **Appearance:** Same as device (default), Light or Dark. The choice is on the start screen and in the menu during solo games and the table companion. It is remembered with the other settings, applies at once and before the first paint, and covers the browser’s own controls and bar. “Same as device” follows the device while the app is open.

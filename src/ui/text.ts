@@ -4,7 +4,7 @@ import type { ScoredQuestion } from '../engine/questions';
 import { must } from '../engine/must';
 import type { TableEvent, TableSetup } from '../engine/table';
 import { answer, color, dots, playerIds } from '../engine/tiles';
-import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
+import type { Clue, Color, Notch, PlayerId, Question, Tile } from '../engine/types';
 
 const COLOR_NAMES: Readonly<Record<Color, string>> = {
   0: 'green',
@@ -45,6 +45,14 @@ export const pickText = (tile: Tile, kind: Question['kind'] | null): string =>
     : `How will you use ${tile}? Tap it again to cancel.`;
 
 /** A clue in the owner's voice, e.g. "2 numbers are lower than 37". */
+/** Where a notch is on the player's own stand. */
+export const notchName = (n: Notch): string =>
+  n === 0
+    ? 'Below your first tile'
+    : n === 5
+      ? 'Above your last tile'
+      : `Between your tiles ${n} and ${n + 1}`;
+
 export function clueText(c: Clue): string {
   switch (c.kind) {
     case 'categorize':

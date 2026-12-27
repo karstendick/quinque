@@ -137,6 +137,8 @@ async function problems(page: Page): Promise<string[]> {
       if (!top || !el.contains(top))
         found.push(`covered: ${nameOf(el)}`);
       for (const inner of el.querySelectorAll('.tile, .tile-number, .pips, .opponent-name')) {
+        if (inner.getClientRects().length === 0)
+          continue; // counted by a "+1" badge instead
         if (sticksOut(inner, r.left, r.top, r.right, r.bottom))
           found.push(`spills out of its button: ${nameOf(el)}`);
       }

@@ -8,7 +8,7 @@ This is a solo personal project. Don't suggest branch protection, required check
 
 - Run `npm run check` (types, lint, tests) and `npm run build`, and report the real results.
 - Update the tests for whatever you change, and `spec.md` when behavior changes.
-- For anything visible, try it in a real browser in light and dark mode, at 667 × 330 (the smallest size) and at a desktop size. During a game, nothing may be cut off or scroll.
+- For anything visible, try it in a real browser in light and dark mode, at 594 × 368 (iPhone Duo closed, the narrowest screen), 726 × 340 (iPhone 17e, the shortest) and a desktop size. During a game, nothing may be cut off or scroll.
 - Use a free port, and stop any server you start.
 
 ## Code
@@ -33,7 +33,7 @@ This is a solo personal project. Don't suggest branch protection, required check
 
 When a PR changes what the player sees, show the new behavior with screenshots in the description. Skip them when nothing visible changed.
 
-1. Save a few PNGs in `docs/screenshots/<short-topic>/`. Pick the ones that show the change best, including dark mode or the smallest size if it matters there.
+1. Save a few PNGs in `docs/screenshots/<short-topic>/`. Pick the ones that show the change best, including dark mode or the smallest screens if they matter there.
 2. Commit them on the PR's own branch. Never create a branch just for images.
 3. Link each one by the full commit hash, so it shows before the PR is merged and keeps working after the branch is deleted:
    `https://raw.githubusercontent.com/karstendick/quinque/<commit>/docs/screenshots/<short-topic>/<name>.png`

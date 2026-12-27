@@ -29,10 +29,18 @@ export function Pips({ color: c, count }: { color: Color; count: number }) {
 }
 
 /** A face-up tile. Purely visual: label the control around it, or pass `labelled`. */
-export function TileFace({ tile, labelled = false }: { tile: Tile; labelled?: boolean }) {
+export function TileFace({
+  tile,
+  labelled = false,
+  className = '',
+}: {
+  tile: Tile;
+  labelled?: boolean;
+  className?: string;
+}) {
   return (
     <span
-      className={`tile c${color(tile)}`}
+      className={`tile c${color(tile)} ${className}`}
       {...(labelled ? { role: 'img', 'aria-label': tileLabel(tile) } : { 'aria-hidden': true })}
     >
       <span className="tile-number">{tile}</span>
