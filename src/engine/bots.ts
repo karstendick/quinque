@@ -1,4 +1,5 @@
 import { type Candidates, candidatesFor, handAt } from './candidates';
+import { must } from './must';
 import { EPSILON, scoreQuestions, scoreReveals } from './questions';
 import { type Rng, pick } from './rng';
 import { isPlaying, legalMoves } from './rules';
@@ -27,12 +28,13 @@ export function chooseMove(
   if (view.phase === 'reveal') {
     if (level !== 'hard') return pick(rng, moves);
     const scored = scoreReveals(candidates, view);
-    const best = scored.filter((r) => r.left <= scored[0]!.left + EPSILON);
-    return { type: 'reveal', player: view.me, color: pick(rng, best).color };
+    const best = must(scored[0]);
+    const ties = scored.filter((r) => r.left <= best.left + EPSILON);
+    return { type: 'reveal', player: view.me, color: pick(rng, ties).color };
   }
 
   const scored = scoreQuestions(candidates, view.pool);
-  const floor = level === 'easy' ? EPSILON : scored[0]!.bits - EPSILON;
+  const floor = level === 'easy' ? EPSILON : must(scored[0]).bits - EPSILON;
   const good = scored.filter((q) => q.bits >= floor);
   return {
     type: 'ask',

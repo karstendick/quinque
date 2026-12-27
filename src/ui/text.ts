@@ -1,17 +1,24 @@
 import type { Level } from '../engine/bots';
 import type { Reason } from '../engine/coach';
 import type { ScoredQuestion } from '../engine/questions';
+import { must } from '../engine/must';
 import { color, dots } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
-export const COLOR_NAMES: readonly string[] = ['green', 'pink', 'blue', 'red', 'orange'];
+const COLOR_NAMES: Readonly<Record<Color, string>> = {
+  0: 'green',
+  1: 'pink',
+  2: 'blue',
+  3: 'red',
+  4: 'orange',
+};
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
 };
 
-export const colorName = (c: Color): string => COLOR_NAMES[c]!;
+export const colorName = (c: Color): string => COLOR_NAMES[c];
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 export const tileLabel = (n: Tile): string =>
@@ -69,7 +76,7 @@ export function ordinal(n: number): string {
 
 /** Why a number is crossed out, in one sentence. */
 export function reasonText(n: Tile, why: Reason, names: readonly string[], me: PlayerId): string {
-  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(names[p]!));
+  const whose = (p: PlayerId) => (p === me ? 'your' : possessive(must(names[p])));
   switch (why.kind) {
     case 'pool':
       return `${n} is in the pool.`;

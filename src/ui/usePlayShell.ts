@@ -20,15 +20,18 @@ export function useUpright(): boolean {
 /** Asks for landscape. Most browsers refuse outside full screen, which is fine. */
 export function useLandscapeRequest(): void {
   useEffect(() => {
-    const o = screen.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
     try {
-      o?.lock?.('landscape').catch(() => {});
+      // `lock` is missing from TypeScript's types, and from some browsers.
+      const o = screen.orientation;
+      if ('lock' in o && typeof o.lock === 'function') {
+        Promise.resolve(o.lock('landscape')).catch(() => {});
+      }
     } catch {
       // Not supported here.
     }
     return () => {
       try {
-        o?.unlock?.();
+        screen.orientation.unlock();
       } catch {
         // Not supported here.
       }

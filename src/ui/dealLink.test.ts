@@ -1,14 +1,15 @@
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
+import { PLAYER_COUNTS } from '../engine/tiles';
 import { arbSeed } from '../engine/testing';
 import { dealUrl, parseDeal } from './dealLink';
 
 it('round-trips every deal', () => {
   fc.assert(
-    fc.property(arbSeed, fc.constantFrom(1 as const, 2 as const, 3 as const), (seed, bots) => {
-      const url = dealUrl({ seed, bots }, 'https://example.com/play/?x=1#old');
+    fc.property(arbSeed, fc.constantFrom(...PLAYER_COUNTS), (seed, players) => {
+      const url = dealUrl({ seed, players }, 'https://example.com/play/?x=1#old');
       expect(url.startsWith('https://example.com/play/#')).toBe(true);
-      expect(parseDeal(new URL(url).hash)).toEqual({ seed, bots });
+      expect(parseDeal(new URL(url).hash)).toEqual({ seed, players });
     }),
   );
 });
