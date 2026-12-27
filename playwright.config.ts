@@ -45,7 +45,7 @@ export default defineConfig<PhoneOptions>({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: 0, // a test that only passes sometimes should be seen
-  workers: isCI ? 4 : undefined,
+  workers: isCI ? 3 : undefined, // all of the CI machine's cores
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
