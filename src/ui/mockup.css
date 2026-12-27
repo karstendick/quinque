@@ -1,0 +1,154 @@
+/* MOCKUP for #14, not final code. Turned on by ?stand=a (same height) or ?stand=b (taller). */
+:root {
+  --rail: light-dark(#a3b1c2, #3d4a5e);
+  --rail-front: light-dark(#8697ab, #536279);
+  --rail-edge: light-dark(#6f8095, #6a7a92);
+}
+:root[data-stand='a'] { --stand-h: 52; --lip: 6; --peek: 10; --dent-w: 36; }
+:root[data-stand='b'] { --stand-h: 66; --lip: 7; --peek: 13; --dent-w: 38; }
+:root[data-stand='b'] .play { grid-template-rows: calc(36 * var(--u)) calc(44 * var(--u)) calc(66 * var(--u)) minmax(0, 1fr); }
+
+.stand.mock {
+  position: relative;
+  gap: 0;
+  height: calc(var(--stand-h) * var(--u));
+  grid-template-columns: repeat(5, calc(44 * var(--u)) minmax(0, 1fr)) calc(44 * var(--u));
+  background: var(--rail);
+  border-radius: calc(9 * var(--u));
+  overflow: hidden;
+}
+/* The front lip: one unbroken strip that every tile stands behind or on. */
+.stand.mock::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--lip) * var(--u));
+  background: var(--rail-front);
+  border-top: calc(1 * var(--u)) solid var(--rail-edge);
+  pointer-events: none;
+}
+.stand.mock button { border: 0; background: none; border-radius: 0; padding: 0; position: relative; box-shadow: none; }
+.stand.mock button:focus-visible { outline-offset: calc(-3 * var(--u)); }
+
+/* An indentation cut into the top edge, so the page shows through. */
+.dent {
+  position: absolute;
+  top: calc(-1 * var(--u));
+  left: 50%;
+  width: calc(var(--dent-w) * var(--u));
+  bottom: calc((var(--lip) - 1) * var(--u));
+  transform: translateX(-50%);
+  background: var(--bg);
+  border-radius: 0 0 calc(8 * var(--u)) calc(8 * var(--u));
+  box-shadow: inset 0 calc(-1.5 * var(--u)) 0 var(--rail-edge);
+}
+dialog .dent { background: var(--panel); }
+.notch.lit .dent { background: color-mix(in srgb, var(--accent) 30%, var(--bg)); }
+.pile-up { position: absolute; inset: 0 0 calc((var(--lip) + 1.5) * var(--u)); }
+.pile-up .tile {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--k) * var(--peek) * var(--u));
+  width: calc(30 * var(--u));
+  height: calc(24 * var(--u));
+  margin-left: calc(-15 * var(--u));
+  font-size: calc(14 * var(--u));
+  box-shadow: 0 0 0 calc(1 * var(--u)) color-mix(in srgb, var(--ink) 55%, transparent);
+}
+[data-stand='b'] .pile-up .tile { height: calc(28 * var(--u)); font-size: calc(16 * var(--u)); }
+.pile-up .tile.behind { justify-content: flex-start; font-size: calc(11 * var(--u)); border-radius: calc(4 * var(--u)); }
+[data-stand='b'] .pile-up .tile.behind { font-size: calc(13 * var(--u)); }
+.pile-up .tile.behind .pips { display: none; }
+.more {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  min-width: calc(15 * var(--u));
+  padding: calc(1.5 * var(--u)) calc(2 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: var(--text);
+  color: var(--bg);
+  font-size: calc(10 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Your own tiles, standing in the rail. */
+.stand.mock .slot { display: block; }
+.stand.mock .slot-face {
+  position: absolute;
+  inset: calc(4 * var(--u)) calc(3 * var(--u)) calc((var(--lip) - 2) * var(--u));
+  max-width: none;
+  border-radius: calc(5 * var(--u)) calc(5 * var(--u)) 0 0;
+}
+[data-stand='a'] .stand.mock .slot.has-front .slot-face { padding-right: calc(42 * var(--u)); }
+[data-stand='a'] .stand.mock .slot.has-front.one .slot-face { padding-right: calc(24 * var(--u)); }
+[data-stand='b'] .stand.mock .slot-face { padding-bottom: calc(18 * var(--u)); }
+.stand.mock .slot.target .slot-face { outline: calc(2.5 * var(--u)) dashed var(--accent); outline-offset: calc(-0.5 * var(--u)); }
+.stand.mock .slot.active .slot-face,
+.stand.mock .slot.chosen .slot-face { outline: calc(3 * var(--u)) solid var(--accent); }
+.stand.mock .slot.chosen { background: none; }
+
+/* Used tiles, standing on the lip in front of the one they were compared with. */
+.front {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(3 * var(--u));
+  display: flex;
+  pointer-events: none;
+}
+[data-stand='a'] .front { right: calc(6 * var(--u)); gap: calc(1 * var(--u)); }
+[data-stand='b'] .front { left: 0; right: 0; justify-content: center; gap: calc(4 * var(--u)); }
+.leaner { position: relative; }
+.leaner .tile {
+  width: calc(20 * var(--u));
+  height: calc(27 * var(--u));
+  font-size: calc(13 * var(--u));
+  box-shadow: 0 0 0 calc(1 * var(--u)) color-mix(in srgb, var(--ink) 60%, transparent);
+  border-radius: calc(3.5 * var(--u));
+}
+[data-stand='b'] .leaner .tile { width: calc(21 * var(--u)); height: calc(26 * var(--u)); }
+.leaner.differs .tile { transform: rotate(18deg); transform-origin: 50% 80%; }
+.leaner.differs { margin-inline: calc(2 * var(--u)); }
+.leaner .sign {
+  position: absolute;
+  z-index: 1;
+  top: calc(-6 * var(--u));
+  left: calc(-4 * var(--u));
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: calc(10 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+}
+.mock .tile.lit { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--accent); }
+.stack-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.stack-list .tile { width: 48px; height: 54px; font-size: 22px; }
+
+/* Second pass */
+:root[data-stand='a'] { --peek: 11; --dent-w: 38; }
+.pile-up .tile { width: calc(28 * var(--u)); margin-left: calc(-14 * var(--u)); }
+[data-stand='a'] .pile-up .tile { height: calc(22 * var(--u)); }
+.pile-up:has(.more) .tile { margin-left: calc(-18 * var(--u)); }
+.pile-up .tile.behind { padding-top: calc(1 * var(--u)); font-size: calc(10.5 * var(--u)); }
+.more { right: calc(1 * var(--u)); top: calc(2 * var(--u)); min-width: 0; padding: calc(1.5 * var(--u)) calc(1.5 * var(--u)); font-size: calc(9.5 * var(--u)); }
+[data-stand='a'] .front { right: calc(5 * var(--u)); gap: calc(2 * var(--u)); }
+[data-stand='a'] .leaner .tile { width: calc(19 * var(--u)); }
+[data-stand='a'] .leaner .sign { width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
+[data-stand='a'] .leaner.differs .sign { left: auto; right: calc(-6 * var(--u)); top: calc(-5 * var(--u)); }
+[data-stand='a'] .leaner.matches .sign { left: calc(4 * var(--u)); top: calc(-8 * var(--u)); }
+[data-stand='a'] .stand.mock .slot.has-front .slot-face { padding-right: calc(44 * var(--u)); }
+[data-stand='a'] .stand.mock .slot.has-front:not(.one) .fit-text { font-size: calc(10 * var(--u)); white-space: nowrap; }
+[data-stand='b'] .stand.mock .slot-face { padding-bottom: calc(26 * var(--u)); grid-auto-flow: column; gap: calc(4 * var(--u)); place-content: center; }
+[data-stand='b'] .leaner .sign { left: calc(-7 * var(--u)); top: calc(2 * var(--u)); }
+:root[data-stand='a'] { --peek: 11.5; }
+[data-stand='a'] .pile-up .tile { height: calc(21 * var(--u)); }
+.pile-up .tile.behind { padding-top: calc(0.5 * var(--u)); }
+[data-stand='a'] .leaner.differs .sign { right: calc(-7 * var(--u)); top: calc(-8 * var(--u)); }
+[data-stand='a'] .front .more { top: calc(-17 * var(--u)); right: calc(-1 * var(--u)); }

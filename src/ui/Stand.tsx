@@ -2,6 +2,47 @@ import { SLOTS } from '../engine/tiles';
 import type { Clue, Color, Five, Notch, Slot, Tile } from '../engine/types';
 import { Pips, TileFace } from './Tile';
 import { QUESTION_NAMES, clueText, colorName } from './text';
+import './mockup.css';
+
+// MOCKUP for #14: ?stand=a or b, and &signs=0 to hide = and ≠.
+const MOCK = new URLSearchParams(location.search);
+const LOOK = MOCK.get('stand');
+const SIGNS = MOCK.get('signs') !== '0';
+if (LOOK)
+  document.documentElement.dataset.stand = LOOK;
+
+const SHOWN = 3;
+
+function PileUp({ clues, highlight }: { clues: readonly Clue[]; highlight?: Clue | null | undefined }) {
+  const shown = clues.slice(-SHOWN);
+  return (
+    <span className="pile-up">
+      {clues.length > SHOWN && <span className="more">+{clues.length - SHOWN}</span>}
+      {shown.map((c, i) => {
+        const k = shown.length - 1 - i;
+        return (
+          <span key={c.tile} style={{ '--k': k } as React.CSSProperties}>
+            <TileFace tile={c.tile} extra={`${k > 0 ? 'behind' : ''} ${c === highlight ? 'lit' : ''}`} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function Front({ clues, highlight }: { clues: readonly Clue[]; highlight?: Clue | null | undefined }) {
+  return (
+    <span className="front">
+      {clues.length > 2 && <span className="more">+{clues.length - 2}</span>}
+      {clues.slice(-2).map((c) => c.kind === 'compare' && (
+        <span key={c.tile} className={`leaner ${c.same ? 'matches' : 'differs'}`}>
+          <TileFace tile={c.tile} extra={c === highlight ? 'lit' : ''} />
+          {SIGNS && <span className="sign">{c.same ? '=' : '≠'}</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export interface StandProps {
   colors: Five<Color>;
@@ -18,7 +59,7 @@ export interface StandProps {
   target?: Slot | null;
   activeSlot?: Slot | null;
   highlight?: Clue | null;
-  onNotch?: () => void;
+  onNotch?: (notch: Notch) => void;
   onSlot?: (slot: Slot) => void;
 }
 
@@ -51,10 +92,19 @@ export function Stand(p: StandProps) {
         type="button"
         className={`notch ${lit ? 'lit' : ''}`}
         aria-label={label}
-        onClick={() => p.onNotch?.()}
+        onClick={() => p.onNotch?.(n)}
       >
-        <span className="notch-line" />
-        <Chips clues={clues} max={2} highlight={p.highlight} />
+        {LOOK ? (
+          <>
+            <span className="dent" />
+            <PileUp clues={clues} highlight={p.highlight} />
+          </>
+        ) : (
+          <>
+            <span className="notch-line" />
+            <Chips clues={clues} max={2} highlight={p.highlight} />
+          </>
+        )}
       </button>
     );
   };
@@ -72,7 +122,7 @@ export function Stand(p: StandProps) {
       <button
         key={`s${s}`}
         type="button"
-        className={`slot ${p.comparing ? 'target' : ''} ${p.target === s ? 'chosen' : ''} ${p.activeSlot === s ? 'active' : ''}`}
+        className={`slot ${clues.length > 0 ? 'has-front' : ''} ${clues.length === 1 ? 'one' : ''} ${p.comparing ? 'target' : ''} ${p.target === s ? 'chosen' : ''} ${p.activeSlot === s ? 'active' : ''}`}
         aria-label={p.targeting ? `${QUESTION_NAMES.compare} Tile ${s + 1}, ${colorName(c)}` : label}
         aria-pressed={pressed}
         onClick={() => p.onSlot?.(s)}
@@ -87,12 +137,12 @@ export function Stand(p: StandProps) {
             <span className="tile-number">{number}</span>
           )}
         </span>
-        {clues.length > 0 && <Chips clues={clues} max={2} highlight={p.highlight} />}
+        {clues.length > 0 && (LOOK ? <Front clues={clues} highlight={p.highlight} /> : <Chips clues={clues} max={2} highlight={p.highlight} />)}
       </button>
     );
   };
   return (
-    <div className="stand">
+    <div className={`stand ${LOOK ? 'mock' : ''}`}>
       {SLOTS.map((s) => [notch(s), slot(s)])}
       {notch(5)}
     </div>

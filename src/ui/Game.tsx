@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
 import { completeHand } from '../engine/tiles';
-import type { PlayerId, Tile } from '../engine/types';
+import type { Notch, PlayerId, Tile } from '../engine/types';
 import { Board } from './Board';
 import { CopyDealLink } from './CopyDealLink';
 import { DeclareAdvice } from './DeclareAdvice';
@@ -13,6 +13,7 @@ import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { AppearanceChoice, SettingsForm } from './SettingsForm';
 import { Stand } from './Stand';
+import { TileFace } from './Tile';
 import { Tutorial } from './Tutorial';
 import { TurnPrompt } from './TurnPrompt';
 import { type Answers, writeNumber } from './notes';
@@ -39,6 +40,7 @@ import { useQuestionPick } from './useQuestionPick';
 type Open =
   | { kind: 'opponent'; id: PlayerId }
   | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' | 'tutorial' }
+  | { kind: 'stack'; notch: Notch }
   | null;
 
 const FINISH_MS = 500;
@@ -241,7 +243,7 @@ export function Game({
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}
         activeSlot={tile === null && !draft ? writing : null}
-        onNotch={() => setOpen({ kind: 'clues' })}
+        onNotch={(notch) => setOpen({ kind: 'stack', notch })}
         onSlot={(s) => {
           if (tile !== null)
             pick.chooseSlot(s);
@@ -390,6 +392,18 @@ export function Game({
               <li key={c.tile}>{clueText(c)}</li>
             ))}
           </ol>
+        </Dialog>
+      )}
+      {open?.kind === 'stack' && (
+        <Dialog
+          title={open.notch === 0 ? 'Below your first tile' : open.notch === 5 ? 'Above your last tile' : `Between your tiles ${open.notch} and ${open.notch + 1}`}
+          onClose={() => setOpen(null)}
+          actions={<button type="button" onClick={() => setOpen({ kind: 'clues' })}>All your clues</button>}
+        >
+          <p className="stack-list">
+            {(view.clues[view.me] ?? []).filter((c) => c.kind === 'categorize' && c.notch === open.notch).reverse().map((c) => <TileFace key={c.tile} tile={c.tile} labelled />)}
+          </p>
+          <p>Newest first.</p>
         </Dialog>
       )}
       {open?.kind === 'hint' && (
