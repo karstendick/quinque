@@ -12,7 +12,7 @@ import { OpponentDialog, Opponents } from './Opponents';
 import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
-import { SettingsForm } from './SettingsForm';
+import { AppearanceChoice, SettingsForm } from './SettingsForm';
 import { Stand } from './Stand';
 import { Tutorial } from './Tutorial';
 import { TurnPrompt } from './TurnPrompt';
@@ -443,6 +443,7 @@ export function Game({
           }
         >
           <SettingsForm settings={settings} onChange={onSettings} />
+          <AppearanceChoice settings={settings} onChange={onSettings} />
           <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
           {over && (
             <button type="button" className="link" onClick={() => onAgain(game.seed)}>

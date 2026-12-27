@@ -1,13 +1,14 @@
 :root {
+  /* Picks the side of every light-dark() below. Follows the device unless the player chose. */
   color-scheme: light dark;
-  --bg: #e6ebf1;
-  --panel: #f8fafc;
-  --line: #b9c4d0;
-  --text: #18202b;
-  --muted: #4b5868;
-  --accent: #2b4fc7;
-  --on-accent: #ffffff;
-  --danger: #a92319;
+  --bg: light-dark(#e6ebf1, #12161d);
+  --panel: light-dark(#f8fafc, #1f2631);
+  --line: light-dark(#b9c4d0, #435064);
+  --text: light-dark(#18202b, #edf1f6);
+  --muted: light-dark(#4b5868, #aab6c5);
+  --accent: light-dark(#2b4fc7, #9db5ff);
+  --on-accent: light-dark(#ffffff, #101624);
+  --danger: light-dark(#a92319, #ff9c92);
   --ink: #161a20; /* on tiles, in both themes */
   --c0: #62c892;
   --c1: #f59cc6;
@@ -30,17 +31,11 @@
   );
   font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161d;
-    --panel: #1f2631;
-    --line: #435064;
-    --text: #edf1f6;
-    --muted: #aab6c5;
-    --accent: #9db5ff;
-    --on-accent: #101624;
-    --danger: #ff9c92;
-  }
+:root[data-appearance='light'] {
+  color-scheme: light;
+}
+:root[data-appearance='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -181,6 +176,15 @@ button.link {
   display: block;
   font-weight: 400;
 }
+.start .choice {
+  margin: 20px 0 0;
+}
+.start .choice legend {
+  margin: 0 auto;
+}
+.start .choice-options {
+  justify-content: center;
+}
 .notice {
   border-left: 4px solid var(--accent);
   background: var(--panel);
@@ -212,6 +216,7 @@ button.link {
   margin-top: 6px;
 }
 .choice label {
+  position: relative; /* holds the hidden input, which could otherwise scroll a whole dialog */
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -485,18 +490,10 @@ dialog::backdrop {
 
 /* Review */
 .review {
-  --s0: #257de0;
-  --s1: #f47230;
-  --s2: #00b894;
-  --s3: #f2a600;
-}
-@media (prefers-color-scheme: dark) {
-  .review {
-    --s0: #338ced;
-    --s1: #e76624;
-    --s2: #00a888;
-    --s3: #d28e05;
-  }
+  --s0: light-dark(#257de0, #338ced);
+  --s1: light-dark(#f47230, #e76624);
+  --s2: light-dark(#00b894, #00a888);
+  --s3: light-dark(#f2a600, #d28e05);
 }
 .s0 { --s: var(--s0); }
 .s1 { --s: var(--s1); }
