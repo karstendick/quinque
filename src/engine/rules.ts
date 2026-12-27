@@ -116,10 +116,10 @@ export function checkAction(view: PlayerView, action: Action): RuleError | null 
   return null;
 }
 
-/** Everyone in turn order, from the player after `from` round to `from` itself. */
-export function seatsAfter(from: PlayerId, playerCount: number): PlayerId[] {
+/** Everyone in turn order, starting with `from`. */
+export function turnOrder(from: PlayerId, playerCount: number): PlayerId[] {
   const seats = playerIds(playerCount);
-  return [...seats.slice(from + 1), ...seats.slice(0, from + 1)];
+  return [...seats.slice(from), ...seats.slice(0, from)];
 }
 
 /** The next player clockwise who is still in, or the same player if nobody else is. */
@@ -128,5 +128,6 @@ export function nextPlayer(
   playerCount: number,
   eliminated: readonly PlayerId[],
 ): PlayerId {
-  return seatsAfter(from, playerCount).find((p) => !eliminated.includes(p)) ?? from;
+  const others = turnOrder(from, playerCount).slice(1);
+  return others.find((p) => !eliminated.includes(p)) ?? from;
 }
