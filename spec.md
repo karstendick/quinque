@@ -344,7 +344,7 @@ Review the user’s turns exactly as in a solo game. After the game, the user ma
 
 - Autosave after every event, in a slot separate from solo games.
 - Work offline after the first load, and keep the screen awake during a game where the browser allows it.
-- Default to Bookkeeping, as in solo games. State on the setup screen that everyone at the table should agree to its use.
+- Default to Bookkeeping, as in solo games.
 
 ## Interface
 

@@ -112,8 +112,7 @@ export function TableSetupForm({
         {page === 0 && (
           <>
             <p className="notice">
-              This helps you while you play a physical game. Everyone at the table should agree to
-              you using it.
+              This helps you while you play a physical game.
             </p>
             <Choice
               legend="Players, including you"
