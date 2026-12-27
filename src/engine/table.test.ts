@@ -7,7 +7,7 @@ import {
   type TableSetup,
   checkSetup,
   opponentCandidates,
-  runTable,
+  replayTable,
   suspects,
   tableView,
 } from './table';
@@ -114,7 +114,7 @@ describe('tableView', () => {
           return;
         const i = at % events.length;
         const without = events.toSpliced(i, 1);
-        runTable(setup, without); // may report an error, must not throw or change the log
+        replayTable(setup, without); // may report an error, must not throw or change the log
         expect(tableView(setup, without.toSpliced(i, 0, events[i]!))).toEqual(
           tableView(setup, events),
         );
@@ -132,9 +132,9 @@ describe('tableView', () => {
         const i = reveals[at % reveals.length]!;
         const e = events[i]!;
         const broken = events.with(i, { ...e, tile: setup.pool[0]! } as TableEvent);
-        const run = runTable(setup, broken);
-        expect(run.error?.index).toBe(i);
-        expect(run.view).toEqual(tableView(setup, events.slice(0, i)));
+        const replay = replayTable(setup, broken);
+        expect(replay.error?.index).toBe(i);
+        expect(replay.view).toEqual(tableView(setup, events.slice(0, i)));
         expect(() => tableView(setup, broken)).toThrow();
       }),
     );

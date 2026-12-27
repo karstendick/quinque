@@ -57,7 +57,7 @@ export function App() {
   const [settings, updateSettings] = useSettings();
   const solo = useSoloGame();
   const table = useTableGame();
-  const tableOpen = !!table.run && table.run.view.phase !== 'over';
+  const tableOpen = !!table.replay && table.replay.view.phase !== 'over';
   const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: null });
   const [badLink, setBadLink] = useState(false);
 
@@ -128,11 +128,11 @@ export function App() {
       />
     );
   }
-  if (screen === 'table' && table.session && table.run) {
+  if (screen === 'table' && table.session && table.replay) {
     return (
       <TableGame
         session={table.session}
-        run={table.run}
+        replay={table.replay}
         store={table}
         settings={settings}
         onSettings={updateSettings}
@@ -174,7 +174,7 @@ export function App() {
       onNew={() => setUp(null)}
       onResume={() => setScreen('game')}
       onReview={() => setScreen('review')}
-      onReviewTable={table.run?.view.phase === 'over' ? () => setScreen('table-review') : null}
+      onReviewTable={table.replay?.view.phase === 'over' ? () => setScreen('table-review') : null}
     />
   );
 }

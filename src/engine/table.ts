@@ -215,14 +215,16 @@ function toView(setup: TableSetup, table: TableState): PlayerView {
   };
 }
 
-export interface TableRun {
+/** What replaying the log gives: the table it leads to, and the entry it stopped at, if any. */
+export interface TableReplay {
   /** The table after every entry before the first impossible one. */
   readonly view: PlayerView;
+  /** The first entry that cannot have happened, and why. */
   readonly error: { readonly index: number; readonly message: string } | null;
 }
 
 /** Replays the log, stopping at the first entry that cannot have happened. */
-export function runTable(setup: TableSetup, events: readonly TableEvent[]): TableRun {
+export function replayTable(setup: TableSetup, events: readonly TableEvent[]): TableReplay {
   const table = start(setup);
   for (const [index, e] of events.entries()) {
     const message = step(setup, table, e);
@@ -233,7 +235,7 @@ export function runTable(setup: TableSetup, events: readonly TableEvent[]): Tabl
 }
 
 export function tableView(setup: TableSetup, events: readonly TableEvent[]): PlayerView {
-  const { view, error } = runTable(setup, events);
+  const { view, error } = replayTable(setup, events);
   if (error)
     throw new TableError(error.index, error.message);
   return view;
