@@ -25,11 +25,24 @@ export const plural = (n: number, one: string, many = `${one}s`): string =>
 export const tileLabel = (n: Tile): string =>
   `${n}, ${colorName(color(n))}, ${plural(dots(n), 'dot')}`;
 
+/** The two ways to use a pool tile, worded the same wherever the player sees them. */
+export const QUESTION_NAMES: Readonly<Record<Question['kind'], string>> = {
+  categorize: 'Where does it fit?',
+  compare: 'Same dots?',
+};
+
+/** One particular question, with its question mark. */
 export function questionText(q: Question): string {
   return q.kind === 'categorize'
-    ? `Categorize ${q.tile}`
-    : `Compare ${q.tile} with tile ${q.slot + 1}`;
+    ? `Where does ${q.tile} fit?`
+    : `Same dots on ${q.tile} and tile ${q.slot + 1}?`;
 }
+
+/** What to do next while a pool tile is picked but the question is not complete. */
+export const pickText = (tile: Tile, kind: Question['kind'] | null): string =>
+  kind === 'compare'
+    ? `Same dots as ${tile}? Tap one of your tiles.`
+    : `How will you use ${tile}? Tap it again to cancel.`;
 
 /** A clue in the owner's voice, e.g. "2 numbers are lower than 37". */
 export function clueText(c: Clue): string {
@@ -48,10 +61,9 @@ export function clueText(c: Clue): string {
 }
 
 export function clueLogText(name: string, c: Clue): string {
-  const verb = c.kind === 'categorize' ? 'categorized' : c.kind === 'compare' ? 'compared' : 'used';
   if (c.kind === 'unknown')
-    return `${name} ${verb} ${c.tile}.`;
-  return `${name} ${verb} ${c.tile}: ${clueText(c)}.`;
+    return `${name} used ${c.tile}.`;
+  return `${name} asked “${QUESTION_NAMES[c.kind]}”: ${clueText(c)}.`;
 }
 
 export const ASSIST_NAMES: Readonly<Record<Assist, string>> = {

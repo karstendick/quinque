@@ -4,6 +4,7 @@ import type { Clue, Color, Five } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
 import { TileFace } from './Tile';
+import { QUESTION_NAMES } from './text';
 
 const COLORS: Five<Color> = [2, 4, 1, 3, 0];
 const EMPTY = [null, null, null, null, null];
@@ -51,10 +52,10 @@ const PAGES: readonly { title: string; body: ReactNode }[] = [
         </p>
         <Stand colors={COLORS} numbers={EMPTY} clues={[CATEGORIZED, COMPARED]} />
         <p>
-          <strong>Categorize</strong> puts the tile where it belongs in your order. Here 37 sits
-          after your third tile, so three of your numbers are lower. <strong>Compare</strong> asks
-          whether one of your tiles has the same number of dots. Here tile 3 matches 28, so it has
-          three.
+          <strong>{QUESTION_NAMES.categorize}</strong> puts the tile where it belongs in your
+          order. Here 37 sits after your third tile, so three of your numbers are lower.{' '}
+          <strong>{QUESTION_NAMES.compare}</strong> asks whether one of your tiles has the same
+          number of dots. Here tile 3 matches 28, so it has three.
         </p>
       </>
     ),

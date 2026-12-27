@@ -44,10 +44,10 @@ function Turn({ turn }: { turn: TurnReview }) {
         <dt>Asked</dt>
         {asked ? (
           <dd>
-            {questionText(asked.question)}, {bitsText(asked.bits)}
+            {questionText(asked.question)} {bitsText(asked.bits)}
             {asked.loss < TINY
               ? ', the best question'
-              : `. Best was ${questionText(asked.best).toLowerCase()}, ${bitsText(asked.bestBits)}`}
+              : `. Best was “${questionText(asked.best)}”, ${bitsText(asked.bestBits)}`}
           </dd>
         ) : (
           <dd>No question this turn</dd>

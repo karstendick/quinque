@@ -10,6 +10,7 @@ import { Dialog } from './Dialog';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
+import { QuestionChoice } from './QuestionChoice';
 import { SettingsForm } from './SettingsForm';
 import { Stand } from './Stand';
 import { Tutorial } from './Tutorial';
@@ -23,6 +24,7 @@ import {
   colorName,
   nameOf,
   ordinal,
+  pickText,
   plural,
   questionText,
   splitText,
@@ -88,6 +90,10 @@ export function Game({
   const { tile, question } = pick;
   const last = log[log.length - 1];
   const newest = view.phase === 'ask' ? (view.pool.at(-1) ?? null) : null;
+
+  // The answer to the player's own question, until the next move.
+  const answered = playing && last?.player === view.me && !myTurn;
+  const justAnswered = answered ? (view.clues[view.me]?.at(-1) ?? null) : null;
 
   const coaching = settings.assist === ASSIST.coach && playing;
   const hinting = coaching && (settings.alwaysHint || hintAt === log.length);
@@ -159,19 +165,19 @@ export function Game({
       return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
     if (question) {
       return rated
-        ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
-        : `${questionText(question)}?`;
+        ? `${questionText(question)} ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
+        : questionText(question);
     }
     if (remark)
       return remark.text;
+    if (tile !== null)
+      return pickText(tile, pick.kind);
     if (assist.onlyHand)
       return `Only one hand fits. ${last?.text ?? ''}`;
-    if (tile !== null)
-      return `Use ${tile}: tap a notch or one of your tiles.`;
     if (asking) {
       const top = hinting ? assist.questions[0] : undefined;
       return top
-        ? `${last?.text ?? ''} Try: ${questionText(top.question).toLowerCase()}.`
+        ? `${last?.text ?? ''} Try “${questionText(top.question)}”`
         : `${last?.text ?? ''} Pick a pool tile.`;
     }
     if (waiting)
@@ -190,7 +196,7 @@ export function Game({
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || open)
           return;
-        pick.clear();
+        pick.cancel();
         setWriting(null);
         closeDeclare();
       }}
@@ -206,6 +212,7 @@ export function Game({
         bestColor={hinting && canReveal ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
+          notepad.say(null);
           pick.pickTile(n);
         }}
         onReveal={(c) => {
@@ -229,14 +236,15 @@ export function Game({
         known={!!view.myHand}
         clues={view.clues[view.me] ?? []}
         fits={assist.fits}
-        highlight={remark?.clue ?? null}
+        highlight={remark?.clue ?? justAnswered}
         targeting={tile !== null}
-        target={pick.target}
+        comparing={pick.kind === 'compare'}
+        target={question?.kind === 'compare' ? question.slot : null}
         activeSlot={tile === null && !draft ? writing : null}
-        onNotch={() => (tile !== null ? pick.setTarget('notch') : setOpen({ kind: 'clues' }))}
+        onNotch={() => setOpen({ kind: 'clues' })}
         onSlot={(s) => {
           if (tile !== null)
-            pick.setTarget(s);
+            pick.chooseSlot(s);
           else if (!draft && !view.myHand)
             setWriting(writing === s ? null : s);
           else
@@ -282,17 +290,8 @@ export function Game({
           </>
         ) : playing ? (
           <>
-            {question && (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  pick.clear();
-                  game.ask(question);
-                }}
-              >
-                Ask
-              </button>
+            {tile !== null && (
+              <QuestionChoice tile={tile} value={pick.kind} onChange={pick.chooseKind} />
             )}
             {waiting && (
               <button type="button" className="primary" onClick={step}>
@@ -300,7 +299,19 @@ export function Game({
               </button>
             )}
             <div className="side-row">
-              {onlyHand && !onlyHand.every((n, i) => n === notes.answers[i]) ? (
+              {question ? (
+                <button
+                  key="ask" // its own button, so focus never slides onto the one that replaces it
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    pick.clear();
+                    game.ask(question);
+                  }}
+                >
+                  Ask
+                </button>
+              ) : onlyHand && !onlyHand.every((n, i) => n === notes.answers[i]) ? (
                 <button
                   type="button"
                   onClick={() => game.setNotes({ ...notes, answers: onlyHand })}
@@ -360,7 +371,7 @@ export function Game({
       </aside>
 
       <p className="sr-only" role="status" aria-live="polite">
-        {last?.text} {over && status()}
+        {tile !== null ? status() : last?.text} {over && status()}
       </p>
 
       {open?.kind === 'opponent' && (

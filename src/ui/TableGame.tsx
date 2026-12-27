@@ -13,6 +13,7 @@ import { AnswerDialog, DeclareDialog, EditEventDialog, TheirQuestionDialog } fro
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
+import { QuestionChoice } from './QuestionChoice';
 import { AssistChoice } from './SettingsForm';
 import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
@@ -26,6 +27,7 @@ import {
   eventText,
   nameOf,
   ordinal,
+  pickText,
   plural,
   questionText,
   splitText,
@@ -114,6 +116,8 @@ export function TableGame({
   const active = playerIds(names.length).filter((p) => !view.eliminated.includes(p));
 
   const lastEvent = events[events.length - 1];
+  // The answer to the user's own question, until the next entry.
+  const justAnswered = lastEvent?.type === 'myClue' ? (view.clues[me]?.at(-1) ?? null) : null;
   const unrecorded =
     live && lastEvent?.type === 'theirQuestion' && !lastEvent.question
       ? { index: events.length - 1, player: lastEvent.player }
@@ -154,15 +158,15 @@ export function TableGame({
       return '';
     if (question) {
       return rated
-        ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
-        : `${questionText(question)}?`;
+        ? `${questionText(question)} ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
+        : questionText(question);
     }
     if (trouble)
       return 'No hand fits. Something was entered or answered wrongly.';
     if (remark)
       return remark.text;
     if (tile !== null)
-      return `Use ${tile}: tap a notch or one of your tiles.`;
+      return pickText(tile, pick.kind);
     if (writing !== null)
       return 'Tap a number to write it on your stand.';
     const lead = assist.onlyHand ? 'Only one hand fits. ' : '';
@@ -170,7 +174,7 @@ export function TableGame({
       const top = hinting ? assist.questions[0] : undefined;
       if (!myTurn)
         return `${lead}Tap the pool tile ${actor} used.`;
-      return lead + (top ? `Try: ${questionText(top.question).toLowerCase()}.` : 'Pick a pool tile.');
+      return lead + (top ? `Try “${questionText(top.question)}”` : 'Pick a pool tile.');
     }
     const best = hinting && myTurn ? assist.reveals[0] : undefined;
     if (!entering)
@@ -218,7 +222,7 @@ export function TableGame({
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || open)
           return;
-        pick.clear();
+        pick.cancel();
         setWriting(null);
       }}
     >
@@ -240,6 +244,7 @@ export function TableGame({
         bestColor={hinting && revealing && myTurn ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
+          notepad.say(null);
           if (myTurn)
             pick.pickTile(n);
           else if (toAct !== null)
@@ -260,15 +265,16 @@ export function TableGame({
         colors={view.myColors}
         numbers={notes.answers}
         fits={assist.fits}
-        highlight={remark?.clue ?? null}
+        highlight={remark?.clue ?? justAnswered}
         clues={view.clues[me] ?? []}
         targeting={tile !== null}
-        target={pick.target}
+        comparing={pick.kind === 'compare'}
+        target={question?.kind === 'compare' ? question.slot : null}
         activeSlot={tile === null ? writing : null}
-        onNotch={() => (tile !== null ? pick.setTarget('notch') : setOpen({ kind: 'clues' }))}
+        onNotch={() => setOpen({ kind: 'clues' })}
         onSlot={(s) => {
           if (tile !== null)
-            pick.setTarget(s);
+            pick.chooseSlot(s);
           else
             setWriting(writing === s ? null : s);
         }}
@@ -308,15 +314,14 @@ export function TableGame({
           <button type="button" className="primary" onClick={() => setOpen({ kind: 'history' })}>
             Correct it
           </button>
-        ) : question ? (
-          <button type="button" className="primary" onClick={() => setOpen({ kind: 'answer' })}>
-            Enter answer
-          </button>
-        ) : trouble ? (
+        ) : trouble && tile === null ? (
           <button type="button" className="primary" onClick={() => setOpen({ kind: 'trouble' })}>
             Find the mistake
           </button>
         ) : null}
+        {tile !== null && (
+          <QuestionChoice tile={tile} value={pick.kind} onChange={pick.chooseKind} />
+        )}
         {over ? (
           <>
             <button type="button" className="primary" onClick={onReview}>
@@ -328,7 +333,7 @@ export function TableGame({
           </>
         ) : (
           live &&
-          !question &&
+          tile === null &&
           !trouble && (
             <div className="side-row">
               {coaching && onlyHand &&
@@ -384,16 +389,27 @@ export function TableGame({
           )
         )}
         <div className="side-row">
-          <button
-            type="button"
-            disabled={events.length === 0}
-            onClick={() => {
-              pick.clear();
-              dispatch({ type: 'undo' });
-            }}
-          >
-            Undo
-          </button>
+          {question ? (
+            <button
+              key="answer" // its own button, so focus never slides onto Undo
+              type="button"
+              className="primary"
+              onClick={() => setOpen({ kind: 'answer' })}
+            >
+              Enter answer
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={events.length === 0}
+              onClick={() => {
+                pick.clear();
+                dispatch({ type: 'undo' });
+              }}
+            >
+              Undo
+            </button>
+          )}
           {live && (
             <button type="button" onClick={() => setOpen({ kind: 'declare' })}>
               Declare
