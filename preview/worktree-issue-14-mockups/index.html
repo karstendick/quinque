@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#e6ebf1" data-scheme="light" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12161d" data-scheme="dark" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Applies a saved light or dark choice before the first paint, as applyAppearance() in
+      // src/ui/appearance.ts does later. vite.config.ts fills in the key.
+      try {
+        const { appearance } = JSON.parse(localStorage.getItem('preview.worktree-issue-14-mockups.quinque.settings'));
+        if (appearance === 'light' || appearance === 'dark') {
+          document.documentElement.dataset.appearance = appearance;
+          document.querySelector('meta[name="color-scheme"]').content = appearance;
+          for (const tag of document.querySelectorAll('meta[name="theme-color"]'))
+            tag.setAttribute('media', tag.dataset.scheme === appearance ? 'all' : 'not all');
+        }
+      } catch {
+        // Nothing saved, or storage is unavailable: follow the device.
+      }
+    </script>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <title>Quinque</title>
+    <script type="module" crossorigin src="./assets/index-DKF-1V8R.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-3P7VdQ3d.css">
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
