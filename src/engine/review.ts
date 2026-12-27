@@ -13,19 +13,18 @@ export function reviewGame(
   me: PlayerId,
 ): Review {
   let state = newGame(seed, config);
+  const start = viewFor(state, me);
   const states = [state];
+  const frames: Frame[] = [];
+  let before = start;
   for (const a of actions) {
     state = apply(state, a);
     states.push(state);
+    const after = viewFor(state, me);
+    frames.push({ type: a.type, player: a.player, before, after });
+    before = after;
   }
-  const views = states.map((s) => viewFor(s, me));
-  const frames = actions.map((a, i): Frame => ({
-    type: a.type,
-    player: a.player,
-    before: must(views[i]),
-    after: must(views[i + 1]),
-  }));
-  return reviewFrames(frames, must(views[0]), (_, player, moves) => ({
+  return reviewFrames(frames, start, (_, player, moves) => ({
     count: candidatesFor(viewFor(must(states[moves]), player)).count,
     exact: true,
   }));

@@ -263,7 +263,7 @@ export function TableGame({
         cell={(n) => ({
           ...notepad.cell(n, entering ? NO_ANSWERS : notes.answers),
           disabled:
-            entering && (seen.has(n) || (view.supplyCounts[color(n)] ?? 0) <= 0),
+            entering && (seen.has(n) || view.supplyCounts[color(n)] <= 0),
         })}
         onTap={(n) => {
           if (!entering) notepad.tap(n);

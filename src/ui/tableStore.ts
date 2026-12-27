@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import type { Assist } from '../engine/coach';
 import { fitsTable } from '../engine/reviewCore';
 import {
   type TableEvent,
@@ -8,9 +9,10 @@ import {
   runTable,
 } from '../engine/table';
 import type { Hand, PlayerId } from '../engine/types';
-import { playerIds } from '../engine/tiles';
+import { playerIds, toFive } from '../engine/tiles';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import {
+  parseAssist,
   parseColor,
   parseHand,
   parseList,
@@ -30,7 +32,7 @@ export interface TableSession {
   readonly setup: TableSetup;
   readonly events: readonly TableEvent[];
   readonly notes: Notes;
-  readonly maxAssist: number;
+  readonly maxAssist: Assist;
   /** The user's own numbers, entered after the game for an exact review. */
   readonly myNumbers?: Hand | null;
   /** Earlier versions of the log, for undo. Not saved. */
@@ -46,7 +48,7 @@ export type TableAction =
   | { type: 'setup'; setup: TableSetup }
   | { type: 'my-numbers'; numbers: Hand | null }
   | { type: 'notes'; notes: Notes }
-  | { type: 'assist'; level: number };
+  | { type: 'assist'; level: Assist };
 
 export function tableReducer(s: TableSession | null, a: TableAction): TableSession | null {
   if (a.type === 'load') return a.session;
@@ -105,11 +107,13 @@ function parseSetup(x: unknown): TableSetup {
   const players = parseList(s.players).map(parseName);
   const me = parsePlayer(s.me);
   const hands = parseRecord(s.hands);
+  const myColors = toFive(parseList(s.myColors).map(parseColor));
+  if (!myColors) throw new Error('Expected five colors');
   const setup: TableSetup = {
     players,
     me,
     first: parsePlayer(s.first),
-    myColors: parseList(s.myColors).map(parseColor),
+    myColors,
     hands: Object.fromEntries(
       playerIds(players.length)
         .filter((p) => p !== me)
@@ -133,7 +137,7 @@ export function parseTableSave(raw: unknown): TableSession {
     setup,
     events,
     notes: parseNotes(r.notes),
-    maxAssist: Number(r.maxAssist) || 0,
+    maxAssist: parseAssist(r.maxAssist),
     ...(myNumbers && fitsTable(setup, events, myNumbers) ? { myNumbers } : {}),
   };
 }

@@ -44,7 +44,7 @@ export function PoolRow({
       </div>
       <div className={`supply ${canReveal ? 'ready' : ''}`} role="group" aria-label="Supply">
         {COLORS.map((c) => {
-          const left = view.supplyCounts[c] ?? 0;
+          const left = view.supplyCounts[c];
           const usable = canReveal && left > 0;
           return (
             <button

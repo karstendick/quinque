@@ -1,15 +1,15 @@
 import { type Candidates, candidatesFor } from './candidates';
 import { must } from './must';
 import { nextPlayer } from './rules';
-import { COLORS, SLOTS, answer, color, isTile, playerIds } from './tiles';
-import type { Clue, Color, Hand, Phase, PlayerId, PlayerView, Question, Tile } from './types';
+import { COLORS, SLOTS, answer, color, isTile, mapFive, playerIds } from './tiles';
+import type { Clue, Color, Five, Hand, Phase, PlayerId, PlayerView, Question, Tile } from './types';
 
 /** A physical game as one player sees it. It never contains the user's own numbers. */
 export interface TableSetup {
   readonly players: readonly string[]; // names, clockwise
   readonly me: PlayerId;
   readonly first: PlayerId;
-  readonly myColors: readonly Color[]; // slots 0..4, lowest to highest
+  readonly myColors: Five<Color>; // slots 0..4, lowest to highest
   readonly hands: Readonly<Record<number, Hand>>; // everyone except me
   readonly pool: readonly Tile[]; // the five starting tiles
 }
@@ -47,7 +47,7 @@ export function checkSetup(s: TableSetup): string | null {
   const count = s.players.length;
   if (count < 2 || count > 4) return 'There must be two to four players.';
   if (s.first >= count || s.me >= count) return 'Choose who goes first.';
-  if (s.myColors.length !== 5 || new Set(s.myColors).size !== 5) {
+  if (new Set(s.myColors).size !== 5) {
     return 'Your stand needs one tile of each color.';
   }
   for (let p = 0; p < count; p++) {
@@ -86,9 +86,9 @@ function start(setup: TableSetup): Fold {
   };
 }
 
-function supplyCounts(setup: TableSetup, f: Fold): number[] {
+function supplyCounts(setup: TableSetup, f: Fold): Five<number> {
   const out = [...f.pool, ...f.clues.flat().map((c) => c.tile)];
-  return COLORS.map((c) => 12 - setup.players.length - out.filter((n) => color(n) === c).length);
+  return mapFive(COLORS, (c) => 12 - setup.players.length - out.filter((n) => color(n) === c).length);
 }
 
 /** Applies one event in place, or returns why it cannot have happened. */
@@ -108,7 +108,7 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
       f.clues.flat().some((c) => c.tile === e.tile) ||
       Object.values(setup.hands).some((h) => h.includes(e.tile));
     if (seen) return `${e.tile} is already on the table.`;
-    if (must(supplyCounts(setup, f)[color(e.tile)]) <= 0) return 'No tiles of that color are left.';
+    if (supplyCounts(setup, f)[color(e.tile)] <= 0) return 'No tiles of that color are left.';
     f.pool.push(e.tile);
     f.toAct = e.player;
     f.phase = 'ask';
@@ -258,7 +258,7 @@ export function opponentCandidates(
   return candidatesFor({
     ...view,
     me: opponent,
-    myColors: hand.map(color),
+    myColors: mapFive(hand, color),
     others: [
       ...view.others.filter((o) => o.id !== opponent),
       ...(myNumbers ? [{ id: view.me, hand: myNumbers }] : []),

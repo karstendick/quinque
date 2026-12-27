@@ -1,9 +1,9 @@
 import type { Level } from '../engine/bots';
-import type { Reason } from '../engine/coach';
+import type { Assist, Reason } from '../engine/coach';
 import type { ScoredQuestion } from '../engine/questions';
 import { must } from '../engine/must';
 import type { TableEvent, TableSetup } from '../engine/table';
-import { answer, color, dots } from '../engine/tiles';
+import { answer, color, dots, playerIds } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
 const COLOR_NAMES: Readonly<Record<Color, string>> = {
@@ -53,13 +53,18 @@ export function clueLogText(name: string, c: Clue): string {
   return `${name} ${verb} ${c.tile}: ${clueText(c)}.`;
 }
 
-export const ASSIST_NAMES: readonly string[] = ['Off', 'Bookkeeping', 'Deductions', 'Coach'];
-export const ASSIST_HINTS: readonly string[] = [
-  'A blank notepad. You cross out everything by hand.',
-  'Crosses out every number you can see, and can check your notes for mistakes.',
-  'Also crosses out every number that no longer fits, and says why.',
-  'Also suggests what to reveal and ask, and rates your question before you ask it.',
-];
+export const ASSIST_NAMES: Readonly<Record<Assist, string>> = {
+  0: 'Off',
+  1: 'Bookkeeping',
+  2: 'Deductions',
+  3: 'Coach',
+};
+export const ASSIST_HINTS: Readonly<Record<Assist, string>> = {
+  0: 'A blank notepad. You cross out everything by hand.',
+  1: 'Crosses out every number you can see, and can check your notes for mistakes.',
+  2: 'Also crosses out every number that no longer fits, and says why.',
+  3: 'Also suggests what to reveal and ask, and rates your question before you ask it.',
+};
 
 export const bitsText = (bits: number): string => `${bits.toFixed(2)} bits`;
 
@@ -121,8 +126,8 @@ export function eventText(e: TableEvent, setup: TableSetup): string {
 /** A player's name, from a list in seat order. */
 export const nameOf = (names: readonly string[], p: PlayerId): string => must(names[p]);
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);
-export const soloNames = (players: number): string[] =>
-  Array.from({ length: players }, (_, p) => (p === 0 ? 'You' : `Bot ${p}`));
+export const soloName = (p: PlayerId): string => (p === 0 ? 'You' : `Bot ${p}`);
+export const soloNames = (players: number): string[] => playerIds(players).map(soloName);
 
 export function turnText(names: readonly string[], toAct: PlayerId): string {
   return toAct === 0 ? 'Your turn' : `${names[toAct]}’s turn`;
