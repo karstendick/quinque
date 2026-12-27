@@ -1,5 +1,4 @@
 import { clueAllows, excludedTiles } from './candidates';
-import { visibleTiles } from './rules';
 import { ALL_TILES, SLOTS, color, mapFive, toHand } from './tiles';
 import type { Clue, Five, Hand, PlayerView, Slot, Tile } from './types';
 
@@ -110,10 +109,11 @@ export function smallestClueSet(view: PlayerView, tile: Tile): readonly Clue[] |
 
 /**
  * Every number the viewer could rule out but has not crossed out, easiest first: fewest clues,
- * then lowest number. Visible numbers are left out, since there is nothing to work out.
+ * then lowest number. Numbers that are visible or named in someone else's wrong guess are left
+ * out, since there is nothing to work out.
  */
 export function missedDeductions(view: PlayerView, crossed: readonly Tile[]): Deduction[] {
-  const known = new Set([...visibleTiles(view), ...crossed]);
+  const known = new Set([...excludedTiles(view), ...crossed]);
   const numbers = numbersWithoutClues(view);
   return ALL_TILES.filter((tile) => !known.has(tile))
     .flatMap((tile) => {

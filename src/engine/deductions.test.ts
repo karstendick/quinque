@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { candidatesFor, enumerateHands, excludedTiles } from './candidates';
 import { ASSIST, autoCrossed, explain } from './coach';
 import { missedDeductions, smallestClueSet } from './deductions';
-import { visibleTiles } from './rules';
 import { type ArbGame, active, arbGame, playRandomly } from './testing';
 import { ALL_TILES } from './tiles';
 import type { Clue, PlayerView, Tile } from './types';
@@ -160,14 +159,25 @@ describe('smallestClueSet', () => {
 });
 
 describe('missedDeductions', () => {
-  it('lists exactly what Deductions would add to the visible and crossed numbers', () => {
+  it('leaves out numbers named in someone else\'s wrong guess', () => {
+    const guessed: PlayerView = {
+      ...example,
+      wrongGuesses: [{ player: 1, numbers: [13, 25, 27, 34, 36] }],
+    };
+    const missed = missedDeductions(guessed, []).map((d) => d.tile);
+    expect(missed).toContain(58);
+    for (const n of [13, 25, 27, 34, 36])
+      expect(missed).not.toContain(n);
+  });
+
+  it('lists exactly what Deductions would add to the excluded and crossed numbers', () => {
     fc.assert(
       fc.property(arbGame, arbCrossed, (g, crossed) => {
         for (const view of finalViews(g)) {
-          const visible = visibleTiles(view);
+          const excluded = excludedTiles(view);
           const missed = missedDeductions(view, crossed);
           const expected = [...autoCrossed(view, ASSIST.deductions, candidatesFor(view))].filter(
-            (n) => !visible.has(n) && !crossed.includes(n),
+            (n) => !excluded.has(n) && !crossed.includes(n),
           );
           expect(missed.map((d) => d.tile).sort((a, b) => a - b)).toEqual(expected);
           for (const { tile, clues } of missed)
