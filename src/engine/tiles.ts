@@ -1,8 +1,9 @@
-import type { Clue, Color, Hand, Notch, PlayerId, Question, Slot, Tile } from './types';
+import type { Clue, Color, Hand, Notch, PlayerCount, PlayerId, Question, Slot, Tile } from './types';
 
 export const TILE_COUNT = 60;
 export const COLORS: readonly Color[] = [0, 1, 2, 3, 4];
 export const SLOTS: readonly Slot[] = [0, 1, 2, 3, 4];
+export const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
 export const ALL_TILES: readonly Tile[] = Array.from({ length: TILE_COUNT }, (_, i) => i + 1);
 
 const PLAYERS: readonly PlayerId[] = [0, 1, 2, 3];
@@ -31,6 +32,12 @@ export function toHand(tiles: readonly Tile[]): Hand {
     throw new Error('A hand has exactly five tiles');
   }
   return [a, b, c, d, e];
+}
+
+/** The hand once all five numbers are filled in, or null while any is missing. */
+export function completeHand(numbers: readonly (Tile | null)[]): Hand | null {
+  const filled = numbers.filter((n) => n !== null);
+  return filled.length === 5 ? toHand(filled) : null;
 }
 
 /** The notch a tile falls in: how many of the hand's numbers are lower. */

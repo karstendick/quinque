@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { isRecord } from './parse';
 import { readJson, writeJson } from './storage';
 
 export interface Settings {
@@ -12,7 +13,7 @@ export const PAUSE_RANGE = { min: 2, max: 20 } as const;
 const KEY = 'quinque.settings';
 
 export function parseSettings(raw: unknown): Settings {
-  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Settings>;
+  const r: Record<string, unknown> = isRecord(raw) ? raw : {};
   const seconds = Number(r.pauseSeconds);
   return {
     pacing: r.pacing === 'live' ? 'live' : 'relaxed',

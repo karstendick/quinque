@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { checkDeclaration, isPlaying } from '../engine/rules';
-import { color } from '../engine/tiles';
-import type { Hand, PlayerId, Question, Slot, Tile } from '../engine/types';
+import { color, completeHand } from '../engine/tiles';
+import type { PlayerId, Question, Slot, Tile } from '../engine/types';
 import { Board, type CellState } from './Board';
 import { CopyDealLink } from './CopyDealLink';
 import { Dialog } from './Dialog';
@@ -69,7 +69,7 @@ export function Game({
         ? { kind: 'categorize', tile }
         : { kind: 'compare', tile, slot: target };
   const last = log[log.length - 1];
-  const newest = view.phase === 'ask' ? view.pool[view.pool.length - 1]! : null;
+  const newest = view.phase === 'ask' ? (view.pool.at(-1) ?? null) : null;
 
   // Live pacing: move on by itself after a pause, the same length whatever the bots know.
   const live = settings.pacing === 'live' && playing && game.windowOpen;
@@ -107,7 +107,7 @@ export function Game({
     if (!draft) return;
     const problem = draft.includes(null)
       ? 'Fill in all five tiles first.'
-      : (checkDeclaration(view, draft as unknown as Hand)?.message ?? null);
+      : (checkDeclaration(view, draft)?.message ?? null);
     setError(problem);
     if (!problem) setOpen({ kind: 'confirm' });
   };
@@ -132,18 +132,18 @@ export function Game({
   });
 
   const status = (): string => {
-    if (over) {
-      return view.winner === view.me ? 'You win!' : `${names[view.winner!]} wins.`;
-    }
+    const { winner, toAct } = view;
+    if (winner !== null) return winner === view.me ? 'You win!' : `${names[winner]} wins.`;
+    if (toAct === null) return '';
     if (error) return error;
     if (draft) return 'Tap your five numbers on the board.';
     if (!playing) return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
     if (question) return `${questionText(question)}?`;
     if (tile !== null) return `Use ${tile}: tap a notch or one of your tiles.`;
     if (asking) return `${last?.text ?? ''} Pick a pool tile.`;
-    if (waiting) return last?.text ?? `${names[view.toAct!]} goes first.`;
+    if (waiting) return last?.text ?? `${names[toAct]} goes first.`;
     if (writing !== null) return 'Tap a number to write it on your stand.';
-    return canReveal ? 'Your turn. Reveal a color.' : turnText(names, view.toAct!);
+    return canReveal ? 'Your turn. Reveal a color.' : turnText(names, toAct);
   };
 
   return (
@@ -324,7 +324,7 @@ export function Game({
           }
         >
           <SettingsForm settings={settings} onChange={onSettings} />
-          <CopyDealLink deal={{ seed: game.seed, bots: (names.length - 1) as 1 | 2 | 3 }} />
+          <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
           {over && (
             <button type="button" className="link" onClick={() => onAgain(game.seed)}>
               Play this deal again
@@ -345,7 +345,8 @@ export function Game({
                 type="button"
                 className="primary"
                 onClick={() => {
-                  game.declare(draft as unknown as Hand);
+                  const hand = completeHand(draft);
+                  if (hand) game.declare(hand);
                   setOpen(null);
                   setDraft(null);
                 }}

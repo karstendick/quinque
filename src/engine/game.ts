@@ -2,11 +2,11 @@ import { must } from './must';
 import { makeRng, pick, shuffle } from './rng';
 import { RuleError, checkAction, legalMoves, nextPlayer } from './rules';
 import { ALL_TILES, COLORS, answer, color, playerIds, toHand } from './tiles';
-import type { Action, AskAction, Clue, Hand, Phase, PlayerId, RevealAction, Tile } from './types';
+import type { Action, AskAction, Clue, Hand, Phase, PlayerCount, PlayerId, RevealAction, Tile } from './types';
 import { viewFor } from './view';
 
 export interface GameConfig {
-  readonly players: 2 | 3 | 4;
+  readonly players: PlayerCount;
   readonly first: PlayerId | 'random';
 }
 

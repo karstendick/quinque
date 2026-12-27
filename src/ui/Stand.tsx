@@ -1,3 +1,4 @@
+import { must } from '../engine/must';
 import { SLOTS } from '../engine/tiles';
 import type { Clue, Color, Notch, Slot, Tile } from '../engine/types';
 import { Pips, TileFace } from './Tile';
@@ -54,7 +55,7 @@ export function Stand(p: StandProps) {
     );
   };
   const slot = (s: Slot) => {
-    const c = p.colors[s]!;
+    const c = must(p.colors[s]);
     const number = p.numbers[s] ?? null;
     const clues = p.clues.filter((k) => k.kind === 'compare' && k.slot === s);
     const what = number === null ? 'no number written' : `${p.known ? '' : 'you wrote '}${number}`;
@@ -77,8 +78,8 @@ export function Stand(p: StandProps) {
   };
   return (
     <div className="stand">
-      {notch(0)}
-      {SLOTS.map((s) => [slot(s), notch((s + 1) as Notch)])}
+      {SLOTS.map((s) => [notch(s), slot(s)])}
+      {notch(5)}
     </div>
   );
 }
