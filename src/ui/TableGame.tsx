@@ -14,7 +14,7 @@ import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
-import { AssistChoice } from './SettingsForm';
+import { AppearanceChoice, AssistChoice } from './SettingsForm';
 import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
 import { NO_ANSWERS } from './notes';
@@ -569,6 +569,7 @@ export function TableGame({
             />
           )}
           <AssistChoice settings={settings} onChange={onSettings} />
+          <AppearanceChoice settings={settings} onChange={onSettings} />
         </Dialog>
       )}
       {upright && <TurnPrompt onLeave={onLeave} />}

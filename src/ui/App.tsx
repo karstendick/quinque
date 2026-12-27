@@ -165,6 +165,8 @@ export function App() {
   }
   return (
     <Start
+      settings={settings}
+      onSettings={updateSettings}
       summary={solo.summary}
       discarded={solo.discarded || table.discarded}
       tablePlayers={tableOpen && table.session ? table.session.setup.players.slice(1) : null}
