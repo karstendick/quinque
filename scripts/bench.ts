@@ -10,8 +10,11 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { type Level, chooseMove, readyDeclaration } from '../src/engine/bots';
 import { candidatesFor } from '../src/engine/candidates';
 import { apply, newGame } from '../src/engine/game';
+import { must } from '../src/engine/must';
 import { makeRng } from '../src/engine/rng';
-import type { PlayerId } from '../src/engine/types';
+import { turnOrder } from '../src/engine/rules';
+import { playerIds } from '../src/engine/tiles';
+import type { Action, PlayerId } from '../src/engine/types';
 import { viewFor } from '../src/engine/view';
 
 type Players = 2 | 3 | 4;
@@ -38,10 +41,9 @@ function solveRound(seed: number, job: Job): number | null {
   const rng = makeRng(BOT_SEEDS + seed);
   let s = newGame(seed, { players: job.players, first: 0 });
   for (let round = 1; round <= MAX_ROUNDS; round++) {
-    for (let p = 0; p < job.players; p++) {
+    for (const id of playerIds(job.players)) {
       for (let step = 0; step < 2; step++) {
-        const id = p as PlayerId;
-        const move = chooseMove(viewFor(s, id), p === 0 ? job.seat0 : job.others, rng);
+        const move = chooseMove(viewFor(s, id), id === 0 ? job.seat0 : job.others, rng);
         if (!move) return null; // supply has run out
         s = apply(s, move);
       }
@@ -55,13 +57,14 @@ function winner(seed: number, job: Job): PlayerId {
   const rng = makeRng(BOT_SEEDS + seed);
   let s = newGame(seed, {
     players: job.players,
-    first: (seed % job.players) as PlayerId,
+    first: must(playerIds(job.players)[seed % job.players]),
   });
   while (s.winner === null) {
-    const from = s.toAct!;
-    let next = null;
-    for (let i = 0; i < job.players && !next; i++) {
-      next = readyDeclaration(viewFor(s, ((from + i) % job.players) as PlayerId));
+    const from = s.toAct;
+    if (from === null) throw new Error(`Seed ${seed} has nobody to act`);
+    let next: Action | null = null;
+    for (const p of turnOrder(from, job.players)) {
+      next ??= readyDeclaration(viewFor(s, p));
     }
     next ??= chooseMove(viewFor(s, from), from === 0 ? job.seat0 : job.others, rng);
     if (!next) throw new Error(`Seed ${seed} got stuck`);
@@ -127,14 +130,18 @@ async function main() {
       report(
         `rounds, ${seat0} vs ${others}, ${players} players`,
         t.sum / t.solved,
-        wants[players - 2]!,
+        must(wants[players - 2]),
         0.05,
         unsolved > 0 ? `, ${unsolved.toFixed(2)}% unsolved` : '',
       );
     }
   }
-  for (const [i, want] of [60, 43, 34].entries()) {
-    const players = (i + 2) as Players;
+  const wins: [Players, number][] = [
+    [2, 60],
+    [3, 43],
+    [4, 34],
+  ];
+  for (const [players, want] of wins) {
     const t = await runParallel({ kind: 'wins', players, seat0: 'hard', others: 'medium' }, seeds);
     report(`win %, hard vs medium, ${players} players`, (100 * t.sum) / t.games, want, 2);
   }
@@ -142,4 +149,7 @@ async function main() {
 }
 
 if (isMainThread) await main();
-else parentPort!.postMessage(run(workerData as Job));
+else {
+  const job: Job = workerData; // sent by runParallel above
+  parentPort?.postMessage(run(job));
+}

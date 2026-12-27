@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
-import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
+import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
+import { must } from '../engine/must';
 import { reviewGame } from '../engine/review';
 import type { Review } from '../engine/reviewCore';
 import { type Rng, isSeed, makeRng } from '../engine/rng';
-import { RuleError } from '../engine/rules';
+import { RuleError, turnOrder } from '../engine/rules';
+import { playerIds } from '../engine/tiles';
 import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
+import { parseAction, parseList, parseOption, parsePlayerCount, parseRecord } from './parse';
 import { readJson, removeKey, writeJson } from './storage';
 import { clueLogText, colorName, soloNames } from './text';
 
@@ -54,15 +57,14 @@ export type SessionAction =
 const humanIsIn = (s: GameState): boolean => s.phase !== 'over' && !s.eliminated.includes(HUMAN);
 
 function describe(before: GameState, action: Action, after: GameState): LogEntry {
-  const name = soloNames(before.hands.length)[action.player]!;
+  const name = must(soloNames(before.hands.length)[action.player]);
   const { player } = action;
   if (action.type === 'reveal') {
-    const tile = after.pool[after.pool.length - 1]!;
+    const tile = must(after.pool.at(-1));
     return { player, text: `${name} revealed ${colorName(action.color)} ${tile}.` };
   }
   if (action.type === 'ask') {
-    const clues = after.clues[player]!;
-    return { player, text: clueLogText(name, clues[clues.length - 1]!) };
+    return { player, text: clueLogText(name, must(after.clues[player]?.at(-1))) };
   }
   const right = after.winner === player;
   return {
@@ -86,26 +88,29 @@ export function startSession(seed: number, config: SoloConfig, maxAssist = 0): S
   };
 }
 
+/** The session after an action. Throws a RuleError if it is illegal. */
+function act(s: Session, action: Action): Session {
+  const state = apply(s.state, action);
+  return {
+    ...s,
+    state,
+    actions: [...s.actions, action],
+    log: [...s.log, describe(s.state, action, state)],
+    windowOpen: humanIsIn(state),
+  };
+}
+
 export function sessionReducer(s: Session | null, a: SessionAction): Session | null {
   if (a.type === 'load') return a.session;
   if (!s) return s;
   switch (a.type) {
-    case 'act': {
-      let state: GameState;
+    case 'act':
       try {
-        state = apply(s.state, a.action);
+        return act(s, a.action);
       } catch (e) {
         if (e instanceof RuleError) return s; // e.g. a second tap on the same button
         throw e;
       }
-      return {
-        ...s,
-        state,
-        actions: [...s.actions, a.action],
-        log: [...s.log, describe(s.state, a.action, state)],
-        windowOpen: humanIsIn(state),
-      };
-    }
     case 'close-window':
       return { ...s, windowOpen: false };
     case 'finish':
@@ -124,14 +129,13 @@ export function sessionReducer(s: Session | null, a: SessionAction): Session | n
 export function nextBotAction(s: Session, rng: Rng): Action | null {
   const { state, config } = s;
   if (state.toAct === null) return null;
-  for (let i = 0; i < config.players; i++) {
-    const p = ((state.toAct + i) % config.players) as PlayerId;
+  for (const p of turnOrder(state.toAct, config.players)) {
     if (p === HUMAN) continue;
     const ready = readyDeclaration(viewFor(state, p));
     if (ready) return ready;
   }
   if (state.toAct === HUMAN) return null;
-  return chooseMove(viewFor(state, state.toAct), config.levels[state.toAct - 1]!, rng);
+  return chooseMove(viewFor(state, state.toAct), must(config.levels[state.toAct - 1]), rng);
 }
 
 // Saving ---------------------------------------------------------------------------------------
@@ -154,20 +158,22 @@ export const toSave = (s: Session): SavedGame => ({
   maxAssist: s.maxAssist,
 });
 
+function parseConfig(raw: unknown): SoloConfig {
+  const c = parseRecord(raw);
+  const players = parsePlayerCount(c.players);
+  const levels = parseList(c.levels).map((l) => parseOption(LEVELS, l));
+  if (levels.length !== players - 1) throw new Error('Unreadable setup');
+  const first = c.first === 'random' ? 'random' : parseOption(playerIds(players), c.first);
+  return { players, first, levels };
+}
+
 /** Rebuilds a session by replaying a save. Throws if anything about it is wrong. */
 export function fromSave(raw: unknown): Session {
-  const r = raw as SavedGame;
-  if (typeof raw !== 'object' || raw === null || r.version !== SAVE_VERSION) {
-    throw new Error('Unknown save version');
-  }
-  const { config } = r;
-  if (!isSeed(r.seed) || config.levels.length !== config.players - 1) {
-    throw new Error('Unreadable setup');
-  }
-  if (!config.levels.every((l) => LEVELS.includes(l))) throw new Error('Unknown level');
-  replay(r.seed, config, r.actions); // throws on an illegal action
-  let s = startSession(r.seed, config, Number(r.maxAssist) || 0);
-  for (const action of r.actions) s = sessionReducer(s, { type: 'act', action })!;
+  const r = parseRecord(raw);
+  if (r.version !== SAVE_VERSION) throw new Error('Unknown save version');
+  if (!isSeed(r.seed)) throw new Error('Unreadable seed');
+  const start = startSession(r.seed, parseConfig(r.config), Number(r.maxAssist) || 0);
+  const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
   return { ...s, notes: parseNotes(r.notes) };
 }
 
@@ -185,7 +191,7 @@ export function loadSaved(): LoadResult {
 }
 
 export function randomSeed(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0]!;
+  return must(crypto.getRandomValues(new Uint32Array(1))[0]);
 }
 
 // Hook -----------------------------------------------------------------------------------------
@@ -230,8 +236,7 @@ export function useSoloGame(): SoloStore {
   const initial = useMemo(loadSaved, []);
   const [session, dispatch] = useReducer(sessionReducer, initial.session);
   // The bots' own generator, unrelated to the deal.
-  const rng = useRef<Rng | null>(null);
-  rng.current ??= makeRng(randomSeed());
+  const [rng] = useState(() => makeRng(randomSeed()));
 
   useEffect(() => {
     if (session) writeJson(SAVE_KEY, toSave(session));
@@ -239,9 +244,9 @@ export function useSoloGame(): SoloStore {
 
   const step = useCallback(() => {
     if (!session) return;
-    const action = nextBotAction(session, rng.current!);
+    const action = nextBotAction(session, rng);
     dispatch(action ? { type: 'act', action } : { type: 'close-window' });
-  }, [session]);
+  }, [session, rng]);
 
   const game = useMemo((): SoloGame | null => {
     if (!session) return null;
@@ -260,7 +265,7 @@ export function useSoloGame(): SoloStore {
       // Confirming a question closes the window, so a ready bot goes first.
       ask: (question) =>
         act(
-          nextBotAction(session, rng.current!) ?? { type: 'ask', player: HUMAN, question },
+          nextBotAction(session, rng) ?? { type: 'ask', player: HUMAN, question },
         ),
       declare: (numbers) => act({ type: 'declare', player: HUMAN, numbers }),
       finish: () => dispatch({ type: 'finish' }),
@@ -269,7 +274,7 @@ export function useSoloGame(): SoloStore {
       maxAssist: session.maxAssist,
       review: () => reviewGame(session.seed, session.config, session.actions, HUMAN),
     };
-  }, [session, step]);
+  }, [session, step, rng]);
 
   return {
     game,

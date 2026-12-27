@@ -1,6 +1,7 @@
 import { type Candidates, candidatesFor } from './candidates';
+import { must } from './must';
 import { nextPlayer } from './rules';
-import { COLORS, SLOTS, answer, color, isTile } from './tiles';
+import { COLORS, SLOTS, answer, color, isTile, playerIds } from './tiles';
 import type { Clue, Color, Hand, Phase, PlayerId, PlayerView, Question, Tile } from './types';
 
 /** A physical game as one player sees it. It never contains the user's own numbers. */
@@ -38,6 +39,9 @@ export class TableError extends Error {
 const oneOfEachColor = (tiles: readonly Tile[]): boolean =>
   tiles.length === 5 && tiles.every(isTile) && new Set(tiles.map(color)).size === 5;
 
+const ascending = (numbers: readonly Tile[]): boolean =>
+  numbers.every((n, i) => n > (numbers[i - 1] ?? 0));
+
 /** What is wrong with a setup, or null if play can start. */
 export function checkSetup(s: TableSetup): string | null {
   const count = s.players.length;
@@ -50,12 +54,12 @@ export function checkSetup(s: TableSetup): string | null {
     if (p === s.me) continue;
     const hand = s.hands[p];
     if (!hand || !oneOfEachColor(hand)) return `${s.players[p]} needs one tile of each color.`;
-    if (hand.some((n, i) => i > 0 && n <= hand[i - 1]!)) {
+    if (!ascending(hand)) {
       return `${s.players[p]}’s numbers must go up from left to right.`;
     }
   }
   if (!oneOfEachColor(s.pool)) return 'The pool needs one tile of each color.';
-  const all = [...s.pool, ...s.players.flatMap((_, p) => (p === s.me ? [] : [...s.hands[p]!]))];
+  const all = [...s.pool, ...s.players.flatMap((_, p) => (p === s.me ? [] : [...must(s.hands[p])]))];
   const twice = all.find((n, i) => all.indexOf(n) !== i);
   return twice === undefined ? null : `${twice} has been entered twice.`;
 }
@@ -104,7 +108,7 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
       f.clues.flat().some((c) => c.tile === e.tile) ||
       Object.values(setup.hands).some((h) => h.includes(e.tile));
     if (seen) return `${e.tile} is already on the table.`;
-    if (supplyCounts(setup, f)[color(e.tile)]! <= 0) return 'No tiles of that color are left.';
+    if (must(supplyCounts(setup, f)[color(e.tile)]) <= 0) return 'No tiles of that color are left.';
     f.pool.push(e.tile);
     f.toAct = e.player;
     f.phase = 'ask';
@@ -119,7 +123,7 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
     if (e.numbers) {
       const { numbers } = e;
       if (numbers.length !== 5 || !numbers.every(isTile)) return 'A guess names five numbers.';
-      if (numbers.some((n, i) => i > 0 && n <= numbers[i - 1]!)) {
+      if (!ascending(numbers)) {
         return 'The numbers in a guess must go up.';
       }
       if (hand && numbers.every((n, i) => n === hand[i]) !== e.correct) {
@@ -136,9 +140,10 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
     }
     f.eliminated.push(e.player);
     if (e.numbers && e.trusted) f.wrongGuesses.push({ player: e.player, numbers: e.numbers });
-    const left = setup.players.map((_, p) => p as PlayerId).filter((p) => !f.eliminated.includes(p));
-    if (left.length === 1) {
-      f.winner = left[0]!;
+    const left = playerIds(count).filter((p) => !f.eliminated.includes(p));
+    const [survivor, ...rivals] = left;
+    if (survivor !== undefined && rivals.length === 0) {
+      f.winner = survivor;
       f.phase = 'over';
       f.toAct = null;
     } else if (f.toAct === e.player) {
@@ -165,7 +170,7 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
   }
   if (clue.kind === 'compare' && !SLOTS.includes(clue.slot)) return 'Choose one of the five tiles.';
   f.pool = f.pool.filter((n) => n !== tile);
-  f.clues[player]!.push(clue);
+  must(f.clues[player]).push(clue);
   f.phase = 'reveal';
   f.toAct = nextPlayer(player, count, f.eliminated);
   return null;
@@ -177,9 +182,9 @@ function toView(setup: TableSetup, f: Fold): PlayerView {
     phase: f.phase,
     toAct: f.toAct,
     myColors: setup.myColors,
-    others: setup.players.flatMap((_, p) =>
-      p === setup.me ? [] : [{ id: p as PlayerId, hand: setup.hands[p]! }],
-    ),
+    others: playerIds(setup.players.length)
+      .filter((id) => id !== setup.me)
+      .map((id) => ({ id, hand: must(setup.hands[id]) })),
     clues: Object.fromEntries(f.clues.map((list, p) => [p, list])),
     pool: f.pool,
     supplyCounts: supplyCounts(setup, f),

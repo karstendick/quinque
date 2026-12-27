@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
 import { type GameConfig, type GameState, apply, legalActions, newGame } from './game';
+import { must } from './must';
 import { MAX_SEED, type Rng, makeRng, pick, randomInt } from './rng';
 import { checkDeclaration } from './rules';
-import { ALL_TILES, color } from './tiles';
+import { ALL_TILES, color, playerIds, toHand } from './tiles';
 import type { Action, Hand, PlayerId } from './types';
 import { viewFor } from './view';
 
@@ -17,7 +18,7 @@ export const arbConfig: fc.Arbitrary<GameConfig> = fc
       players: fc.constant(players),
       first: fc.oneof(
         fc.constant('random' as const),
-        fc.integer({ min: 0, max: players - 1 }).map((n) => n as PlayerId),
+        fc.constantFrom(...playerIds(players)),
       ),
     }),
   );
@@ -33,19 +34,19 @@ export type ArbGame = typeof arbGame extends fc.Arbitrary<infer T> ? T : never;
 export const active = (s: GameState): PlayerId[] =>
   s.phase === 'over'
     ? []
-    : s.hands.map((_, p) => p as PlayerId).filter((p) => !s.eliminated.includes(p));
+    : playerIds(s.hands.length).filter((p) => !s.eliminated.includes(p));
 
 /** A declaration that passes the checks but is wrong, or null if none is found. */
 export function wrongDeclaration(s: GameState, player: PlayerId, rng: Rng): Hand | null {
   const view = viewFor(s, player);
   for (let tries = 0; tries < 60; tries++) {
-    const hand = [...(s.hands[player] as Hand)];
+    const hand = [...must(s.hands[player])];
     const slot = randomInt(rng, 5);
     hand[slot] = pick(
       rng,
       ALL_TILES.filter((n) => color(n) === view.myColors[slot] && n !== hand[slot]),
     );
-    if (!checkDeclaration(view, hand)) return hand as unknown as Hand;
+    if (!checkDeclaration(view, hand)) return toHand(hand);
   }
   return null;
 }

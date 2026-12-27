@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { type TableSetup, checkSetup } from '../engine/table';
-import { COLORS, toHand } from '../engine/tiles';
-import type { Color, Hand, PlayerId, Tile } from '../engine/types';
+import { COLORS, playerIds, toHand } from '../engine/tiles';
+import type { Color, PlayerId, Tile } from '../engine/types';
 import { Choice } from './Choice';
 import { NumberPicker } from './NumberPicker';
 import { AssistChoice } from './SettingsForm';
 import { ColorMark } from './Tile';
 import type { Settings } from './settings';
-import { colorName, possessive } from './text';
+import { colorName, nameOf, possessive } from './text';
 
 const ME: PlayerId = 0;
 
@@ -43,7 +43,7 @@ export function TableSetupForm({
 
   const names = ['You', ...others.slice(0, count - 1).map((n, i) => n.trim() || `Player ${i + 2}`)];
   const pages = count + 2; // people, each opponent, colors, pool
-  const opponent = page >= 1 && page < count ? page : null;
+  const opponent = playerIds(count).find((p) => p !== ME && p === page) ?? null;
 
   /** Numbers already entered somewhere other than `except`. */
   const taken = (except: number | 'pool'): Set<Tile> =>
@@ -63,16 +63,16 @@ export function TableSetupForm({
 
   const setup = (): TableSetup | null => {
     if (first === null) return null;
-    const complete = names.every((_, p) => p === ME || hands[p]?.length === 5);
-    if (!complete || pool.length !== 5) return null;
+    const opponents = playerIds(count)
+      .filter((p) => p !== ME)
+      .map((p) => ({ p, numbers: hands[p] ?? [] }));
+    if (pool.length !== 5 || opponents.some((o) => o.numbers.length !== 5)) return null;
     return {
       players: names,
       me: ME,
       first,
       myColors: colors,
-      hands: Object.fromEntries(
-        names.flatMap((_, p): [number, Hand][] => (p === ME ? [] : [[p, toHand(hands[p]!)]])),
-      ),
+      hands: Object.fromEntries(opponents.map((o) => [o.p, toHand(o.numbers)])),
       pool,
     };
   };
@@ -85,7 +85,7 @@ export function TableSetupForm({
         ? 'Correct the table'
         : 'Help me at the table'
       : opponent !== null
-        ? `${possessive(names[opponent]!)} numbers`
+        ? `${possessive(nameOf(names, opponent))} numbers`
         : page === count
           ? 'Your tile colors'
           : 'The pool';
@@ -137,7 +137,7 @@ export function TableSetupForm({
               legend="Who goes first?"
               value={first}
               onChange={setFirst}
-              options={names.map((label, p) => ({ value: p as PlayerId, label }))}
+              options={playerIds(count).map((p) => ({ value: p, label: nameOf(names, p) }))}
             />
             <AssistChoice settings={settings} onChange={onSettings} />
             {replacing && !initial && (
@@ -147,10 +147,10 @@ export function TableSetupForm({
         )}
         {opponent !== null && (
           <>
-            <p>Tap the five numbers on {possessive(names[opponent]!)} stand, in any order.</p>
+            <p>Tap the five numbers on {possessive(nameOf(names, opponent))} stand, in any order.</p>
             <NumberPicker
               key={opponent}
-              label={`${possessive(names[opponent]!)} numbers`}
+              label={`${possessive(nameOf(names, opponent))} numbers`}
               picked={hands[opponent] ?? []}
               disabled={taken(opponent)}
               onChange={(picked) => setHands({ ...hands, [opponent]: picked })}

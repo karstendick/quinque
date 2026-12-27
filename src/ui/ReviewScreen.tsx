@@ -64,8 +64,11 @@ function Turn({ turn }: { turn: TurnReview }) {
 }
 
 function timing({ solved, declared }: Review): string {
-  if (!solved && !declared) return 'You never got down to one hand.';
-  if (!solved) return `You guessed in round ${declared!.round}, with more than one hand left.`;
+  if (!solved) {
+    return declared
+      ? `You guessed in round ${declared.round}, with more than one hand left.`
+      : 'You never got down to one hand.';
+  }
   const when =
     solved.round === 0 ? 'from the deal' : `from round ${solved.round}, move ${solved.move}`;
   if (!declared) return `Only one hand fitted ${when}, but you did not declare.`;

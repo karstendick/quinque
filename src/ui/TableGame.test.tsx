@@ -178,4 +178,29 @@ describe('table store', () => {
     expect(() => parseTableSave({ ...save, version: 2 })).toThrow();
     expect(() => parseTableSave({ ...save, setup: { ...setup, pool: [1] } })).toThrow();
   });
+  it('keeps every kind of entry in a save, and rejects damaged ones', () => {
+    const events: TableEvent[] = [
+      { type: 'reveal', player: 1, tile: 30 },
+      { type: 'theirQuestion', player: 1, tile: 37, question: null },
+      { type: 'theirQuestion', player: 2, tile: 30, question: { kind: 'categorize', tile: 30 } },
+      { type: 'myClue', clue: { kind: 'categorize', tile: 28, notch: 5 } },
+      { type: 'myClue', clue: { kind: 'compare', tile: 19, slot: 4, same: false } },
+      { type: 'declare', player: 1, correct: false, numbers: null, trusted: false },
+      { type: 'declare', player: 2, correct: false, numbers: [1, 2, 3, 4, 5], trusted: true },
+    ];
+    const save = JSON.parse(JSON.stringify(toTableSave({ ...base, events })));
+    expect(parseTableSave(save).events).toEqual(events);
+    for (const bad of [
+      { type: 'pass', player: 1 },
+      { type: 'reveal', player: 4, tile: 30 },
+      { type: 'reveal', player: 1, tile: 61 },
+      { type: 'myClue', clue: { kind: 'categorize', tile: 28, notch: 6 } },
+      { type: 'myClue', clue: { kind: 'compare', tile: 28, slot: 5, same: true } },
+      { type: 'declare', player: 1, correct: 'no', numbers: null, trusted: false },
+      { type: 'declare', player: 1, correct: false, numbers: [5, 4, 3, 2, 1], trusted: false },
+      null,
+    ]) {
+      expect(() => parseTableSave({ ...save, events: [bad] })).toThrow();
+    }
+  });
 });

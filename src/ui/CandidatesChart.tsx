@@ -137,7 +137,7 @@ export function CandidatesChart({ review, names }: { review: Review; names: read
             {names.map((name, seat) => (
               <span key={seat}>
                 <i className={`swatch s${seat}`} />
-                {name}: {pointText(rounds[at]![seat] ?? null)}
+                {name}: {pointText(rounds[at]?.[seat] ?? null)}
               </span>
             ))}
           </div>
@@ -175,7 +175,7 @@ export function CandidatesChart({ review, names }: { review: Review; names: read
       </details>
       <span className="sr-only" aria-live="polite">
         {at !== null &&
-          `${roundName(at)}: ${names.map((n, s) => `${n} ${pointText(rounds[at]![s] ?? null)}`).join(', ')}`}
+          `${roundName(at)}: ${names.map((n, s) => `${n} ${pointText(rounds[at]?.[s] ?? null)}`).join(', ')}`}
       </span>
     </figure>
   );
