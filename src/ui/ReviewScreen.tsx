@@ -10,7 +10,8 @@ import { ASSIST_NAMES, bitsText, clueText, colorName, plural, questionText } fro
 const TINY = 0.005;
 
 function luckText(luck: number): string {
-  if (Math.abs(luck) < TINY) return 'as expected';
+  if (Math.abs(luck) < TINY)
+    return 'as expected';
   return `${bitsText(Math.abs(luck))} ${luck > 0 ? 'more' : 'less'} than expected`;
 }
 
@@ -72,7 +73,8 @@ function timing({ solved, declared }: Review): string {
   }
   const when =
     solved.round === 0 ? 'from the deal' : `from round ${solved.round}, move ${solved.move}`;
-  if (!declared) return `Only one hand fitted ${when}, but you did not declare.`;
+  if (!declared)
+    return `Only one hand fitted ${when}, but you did not declare.`;
   const late = declared.move - solved.move - 1;
   return `Only one hand fitted ${when}. You declared ${late <= 0 ? 'at once' : `${plural(late, 'move')} later`}.`;
 }

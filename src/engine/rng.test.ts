@@ -16,7 +16,8 @@ describe('rng', () => {
   });
 
   it('rejects anything that is not a seed', () => {
-    for (const bad of [-1, 1.5, NaN, MAX_SEED + 1]) expect(() => makeRng(bad)).toThrow();
+    for (const bad of [-1, 1.5, NaN, MAX_SEED + 1])
+      expect(() => makeRng(bad)).toThrow();
   });
 
   it('gives neighbouring seeds unrelated games', () => {

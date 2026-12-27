@@ -9,7 +9,8 @@ export function useUpright(): boolean {
   const [upright, set] = useState(() => query()?.matches ?? false);
   useEffect(() => {
     const q = query();
-    if (!q) return;
+    if (!q)
+      return;
     const update = () => set(q.matches);
     q.addEventListener('change', update);
     return () => q.removeEventListener('change', update);

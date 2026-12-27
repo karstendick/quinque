@@ -51,8 +51,10 @@ export type TableAction =
   | { type: 'assist'; level: Assist };
 
 export function tableReducer(s: TableSession | null, a: TableAction): TableSession | null {
-  if (a.type === 'load') return a.session;
-  if (!s) return s;
+  if (a.type === 'load')
+    return a.session;
+  if (!s)
+    return s;
   const changed = (next: Partial<TableSession>): TableSession => ({
     ...s,
     ...next,
@@ -98,7 +100,8 @@ export const toTableSave = ({ setup, events, notes, maxAssist, myNumbers }: Tabl
 });
 
 function parseName(x: unknown): string {
-  if (typeof x !== 'string') throw new Error('Expected a name');
+  if (typeof x !== 'string')
+    throw new Error('Expected a name');
   return x;
 }
 
@@ -108,7 +111,8 @@ function parseSetup(x: unknown): TableSetup {
   const me = parsePlayer(s.me);
   const hands = parseRecord(s.hands);
   const myColors = toFive(parseList(s.myColors).map(parseColor));
-  if (!myColors) throw new Error('Expected five colors');
+  if (!myColors)
+    throw new Error('Expected five colors');
   const setup: TableSetup = {
     players,
     me,
@@ -121,14 +125,16 @@ function parseSetup(x: unknown): TableSetup {
     ),
     pool: parseList(s.pool).map(parseTile),
   };
-  if (checkSetup(setup) !== null) throw new Error('Unreadable setup');
+  if (checkSetup(setup) !== null)
+    throw new Error('Unreadable setup');
   return setup;
 }
 
 /** Reads a save. Throws unless it is a table game this version understands. */
 export function parseTableSave(raw: unknown): TableSession {
   const r = parseRecord(raw);
-  if (r.version !== SAVE_VERSION) throw new Error('Unknown save version');
+  if (r.version !== SAVE_VERSION)
+    throw new Error('Unknown save version');
   const setup = parseSetup(r.setup);
   // Events that clash are fine: the user may have stopped halfway through a correction.
   const events = parseList(r.events).map(parseTableEvent);
@@ -144,7 +150,8 @@ export function parseTableSave(raw: unknown): TableSession {
 
 function loadSaved(): { session: TableSession | null; discarded: boolean } {
   const raw = readJson(SAVE_KEY);
-  if (raw === null) return { session: null, discarded: false };
+  if (raw === null)
+    return { session: null, discarded: false };
   try {
     return { session: parseTableSave(raw), discarded: false };
   } catch {
@@ -170,7 +177,8 @@ export function useTableGame(): TableGameStore {
   const [override, setOverride] = useState<{ at: unknown; player: PlayerId } | null>(null);
 
   useEffect(() => {
-    if (session) writeJson(SAVE_KEY, toTableSave(session));
+    if (session)
+      writeJson(SAVE_KEY, toTableSave(session));
   }, [session]);
 
   const setup = session?.setup;

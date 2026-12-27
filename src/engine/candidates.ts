@@ -15,8 +15,11 @@ export function handAt(c: Candidates, i: number): Hand {
 export function hasCandidate(c: Candidates, hand: readonly (Tile | null)[]): boolean {
   for (let i = 0; i < c.data.length; i += 5) {
     let same = true;
-    for (let s = 0; s < 5; s++) if (c.data[i + s] !== hand[s]) same = false;
-    if (same) return true;
+    for (let s = 0; s < 5; s++)
+      if (c.data[i + s] !== hand[s])
+        same = false;
+    if (same)
+      return true;
   }
   return false;
 }
@@ -48,12 +51,17 @@ export function enumerateHands(
   const out: number[] = [];
   for (const a of s0)
     for (const b of s1) {
-      if (b <= a) continue;
+      if (b <= a)
+        continue;
       for (const c of s2) {
-        if (c <= b) continue;
+        if (c <= b)
+          continue;
         for (const d of s3) {
-          if (d <= c) continue;
-          for (const e of s4) if (e > d) out.push(a, b, c, d, e);
+          if (d <= c)
+            continue;
+          for (const e of s4)
+            if (e > d)
+              out.push(a, b, c, d, e);
         }
       }
     }
@@ -64,7 +72,9 @@ export function enumerateHands(
 export function excludedTiles(view: PlayerView): Set<Tile> {
   const out = visibleTiles(view);
   for (const g of view.wrongGuesses) {
-    if (g.player !== view.me) for (const n of g.numbers) out.add(n);
+    if (g.player !== view.me)
+      for (const n of g.numbers)
+        out.add(n);
   }
   return out;
 }

@@ -13,7 +13,7 @@ import { useSettings } from './settings';
 import { type SoloGame, useSoloGame } from './store';
 import { useTableGame } from './tableStore';
 
-type Screen = 
+type Screen =
   | 'start'
   | 'setup'
   | 'game'
@@ -63,7 +63,8 @@ export function App() {
   useEffect(() => {
     const open = () => {
       const deal: Deal | null | 'bad' = takeDeal();
-      if (deal === null) return;
+      if (deal === null)
+        return;
       setBadLink(deal === 'bad');
       if (deal === 'bad') {
         setScreen('start');
@@ -151,8 +152,10 @@ export function App() {
         onSettings={updateSettings}
         onBack={() => setScreen(editing ? 'table' : 'start')}
         onDone={(setup) => {
-          if (editing) table.dispatch({ type: 'setup', setup });
-          else table.start(setup);
+          if (editing)
+            table.dispatch({ type: 'setup', setup });
+          else
+            table.start(setup);
           setScreen('table');
         }}
       />

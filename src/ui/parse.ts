@@ -9,19 +9,22 @@ export const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 
 export function parseRecord(x: unknown): Record<string, unknown> {
-  if (!isRecord(x)) throw new Error('Expected an object');
+  if (!isRecord(x))
+    throw new Error('Expected an object');
   return x;
 }
 
 export function parseList(x: unknown): readonly unknown[] {
-  if (!Array.isArray(x)) throw new Error('Expected a list');
+  if (!Array.isArray(x))
+    throw new Error('Expected a list');
   return x;
 }
 
 /** The option equal to `x`. */
 export function parseOption<T>(options: readonly T[], x: unknown): T {
   const found = options.find((o) => o === x);
-  if (found === undefined) throw new Error(`Unexpected value ${String(x)}`);
+  if (found === undefined)
+    throw new Error(`Unexpected value ${String(x)}`);
   return found;
 }
 
@@ -86,7 +89,8 @@ export function parseClue(x: unknown): Clue {
 export function parseTableEvent(x: unknown): TableEvent {
   const e = parseRecord(x);
   const type = parseOption(['reveal', 'myClue', 'theirQuestion', 'declare'] as const, e.type);
-  if (type === 'myClue') return { type, clue: parseClue(e.clue) };
+  if (type === 'myClue')
+    return { type, clue: parseClue(e.clue) };
   const player = parsePlayer(e.player);
   switch (type) {
     case 'reveal':
