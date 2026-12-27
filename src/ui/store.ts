@@ -15,7 +15,7 @@ import {
   parseRecord,
 } from './parse';
 import { readJson, removeKey, writeJson } from './storage';
-import { clueLogText, colorName, soloNames } from './text';
+import { clueLogText, colorName, soloName, soloNames } from './text';
 
 /**
  * Owns the true game state. Components get a PlayerView and callbacks from useSoloGame, never
@@ -65,8 +65,8 @@ export type SessionAction =
 
 const humanIsIn = (s: GameState): boolean => s.phase !== 'over' && !s.eliminated.includes(HUMAN);
 
-function describe(before: GameState, action: Action, after: GameState): LogEntry {
-  const name = must(soloNames(before.hands.length)[action.player]);
+function describe(action: Action, after: GameState): LogEntry {
+  const name = soloName(action.player);
   const { player } = action;
   if (action.type === 'reveal') {
     const tile = must(after.pool.at(-1));
@@ -104,7 +104,7 @@ function act(s: Session, action: Action): Session {
     ...s,
     state,
     actions: [...s.actions, action],
-    log: [...s.log, describe(s.state, action, state)],
+    log: [...s.log, describe(action, state)],
     windowOpen: humanIsIn(state),
   };
 }

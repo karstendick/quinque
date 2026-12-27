@@ -1,5 +1,5 @@
 import type { Level } from '../engine/bots';
-import { color, dots } from '../engine/tiles';
+import { color, dots, playerIds } from '../engine/tiles';
 import type { Clue, Color, PlayerId, Question, Tile } from '../engine/types';
 
 const COLOR_NAMES: Readonly<Record<Color, string>> = {
@@ -50,8 +50,8 @@ export function clueLogText(name: string, c: Clue): string {
 }
 
 export const possessive = (name: string): string => (name === 'You' ? 'Your' : `${name}’s`);
-export const soloNames = (players: number): string[] =>
-  Array.from({ length: players }, (_, p) => (p === 0 ? 'You' : `Bot ${p}`));
+export const soloName = (p: PlayerId): string => (p === 0 ? 'You' : `Bot ${p}`);
+export const soloNames = (players: number): string[] => playerIds(players).map(soloName);
 
 export function turnText(names: readonly string[], toAct: PlayerId): string {
   return toAct === 0 ? 'Your turn' : `${names[toAct]}’s turn`;
