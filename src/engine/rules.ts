@@ -1,4 +1,4 @@
-import { COLORS, SLOTS, color, isTile } from './tiles';
+import { COLORS, SLOTS, color, isTile, playerIds } from './tiles';
 import type { Action, AskAction, PlayerId, PlayerView, Question, RevealAction, Tile } from './types';
 
 export type RuleCode =
@@ -70,8 +70,8 @@ export function checkDeclaration(view: PlayerView, numbers: readonly unknown[]):
   if (!Array.isArray(numbers) || numbers.length !== 5 || !numbers.every(isTile)) {
     return new RuleError('not-five-numbers', 'Name five numbers from 1 to 60.');
   }
-  const named = numbers as Tile[];
-  if (named.some((n, i) => i > 0 && n <= (named[i - 1] as Tile))) {
+  const named: readonly Tile[] = numbers;
+  if (named.some((n, i) => n <= (named[i - 1] ?? 0))) {
     return new RuleError('wrong-order', 'The numbers must go up from left to right.');
   }
   const bad = named.findIndex((n, i) => color(n) !== view.myColors[i]);
@@ -116,15 +116,17 @@ export function checkAction(view: PlayerView, action: Action): RuleError | null 
   return null;
 }
 
+/** Everyone in turn order, from the player after `from` round to `from` itself. */
+export function seatsAfter(from: PlayerId, playerCount: number): PlayerId[] {
+  const seats = playerIds(playerCount);
+  return [...seats.slice(from + 1), ...seats.slice(0, from + 1)];
+}
+
 /** The next player clockwise who is still in, or the same player if nobody else is. */
 export function nextPlayer(
   from: PlayerId,
   playerCount: number,
   eliminated: readonly PlayerId[],
 ): PlayerId {
-  for (let i = 1; i <= playerCount; i++) {
-    const p = ((from + i) % playerCount) as PlayerId;
-    if (!eliminated.includes(p)) return p;
-  }
-  return from;
+  return seatsAfter(from, playerCount).find((p) => !eliminated.includes(p)) ?? from;
 }

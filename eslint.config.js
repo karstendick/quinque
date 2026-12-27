@@ -20,6 +20,14 @@ export default tseslint.config(
     },
   },
   {
+    // `as` switches type checking off. `as const` is still allowed. Tests may build bad input.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+    },
+  },
+  {
     // The rules core: may use GameState, never React or the DOM.
     files: ['src/engine/**/*.ts'],
     ignores: ['**/*.test.ts'],

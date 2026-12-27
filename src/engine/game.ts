@@ -1,6 +1,7 @@
-import { makeRng, randomInt, shuffle } from './rng';
+import { must } from './must';
+import { makeRng, pick, shuffle } from './rng';
 import { RuleError, checkAction, legalMoves, nextPlayer } from './rules';
-import { ALL_TILES, COLORS, answer, color, toHand } from './tiles';
+import { ALL_TILES, COLORS, answer, color, playerIds, toHand } from './tiles';
 import type { Action, AskAction, Clue, Hand, Phase, PlayerId, RevealAction, Tile } from './types';
 import { viewFor } from './view';
 
@@ -31,12 +32,12 @@ export function newGame(seed: number, config: GameConfig): GameState {
     ),
   );
   // Always drawn, so that choosing who starts does not change the deal.
-  const randomFirst = randomInt(rng, config.players) as PlayerId;
+  const randomFirst = pick(rng, playerIds(config.players));
   const first = config.first === 'random' ? randomFirst : config.first;
   if (!(config.players >= 2 && config.players <= 4) || first >= config.players) {
     throw new RuleError('not-a-player', 'Invalid game setup.');
   }
-  const deal = (at: number) => piles.map((pile) => pile[at] as Tile);
+  const deal = (at: number) => piles.map((pile) => must(pile[at]));
   return {
     hands: Array.from({ length: config.players }, (_, p) => toHand(deal(p))),
     pool: deal(config.players),
@@ -65,11 +66,11 @@ export function apply(state: GameState, action: Action): GameState {
 
   switch (action.type) {
     case 'reveal': {
-      const [top, ...rest] = state.supply[action.color] as Tile[];
+      const [top, ...rest] = must(state.supply[action.color]);
       return {
         ...state,
         supply: state.supply.map((pile, c) => (c === action.color ? rest : pile)),
-        pool: [...state.pool, top as Tile],
+        pool: [...state.pool, must(top)],
         phase: 'ask',
       };
     }
@@ -94,15 +95,16 @@ function declare(state: GameState, player: PlayerId, hand: Hand, numbers: Hand):
   }
   const eliminated = [...state.eliminated, player];
   const wrongGuesses = [...state.wrongGuesses, { player, numbers: toHand(numbers) }];
-  const left = state.hands.map((_, p) => p as PlayerId).filter((p) => !eliminated.includes(p));
-  if (left.length === 1) {
+  const left = playerIds(state.hands.length).filter((p) => !eliminated.includes(p));
+  const [winner, ...rivals] = left;
+  if (winner !== undefined && rivals.length === 0) {
     return {
       ...state,
       eliminated,
       wrongGuesses,
       phase: 'over',
       toAct: null,
-      winner: left[0] as PlayerId,
+      winner,
     };
   }
   if (state.toAct !== player) return { ...state, eliminated, wrongGuesses };
