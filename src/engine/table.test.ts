@@ -50,8 +50,8 @@ function observe(game: PlayedGame, me: PlayerId): { setup: TableSetup; events: T
   return { setup, events: game.actions.map((a, i) => event(a, game.states[i + 1]!)) };
 }
 
-const seat = (g: { playSeed: string; config: { players: number } }): PlayerId =>
-  (g.playSeed.length % g.config.players) as PlayerId;
+const seat = (g: { playSeed: number; config: { players: number } }): PlayerId =>
+  (g.playSeed % g.config.players) as PlayerId;
 
 describe('tableView', () => {
   it('equals the player’s own view after every event, apart from myHand', () => {

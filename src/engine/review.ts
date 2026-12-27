@@ -6,7 +6,7 @@ import { viewFor } from './view';
 
 /** Replays a saved game and scores one player's choices by what that player could see. */
 export function reviewGame(
-  seed: string,
+  seed: number,
   config: GameConfig,
   actions: readonly Action[],
   me: PlayerId,

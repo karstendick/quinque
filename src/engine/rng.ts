@@ -1,35 +1,25 @@
-/** A seeded source of numbers in [0, 1). */
-export type Rng = () => number;
+import { uniformInt } from 'pure-rand/distribution/uniformInt';
+import { mersenne } from 'pure-rand/generator/mersenne';
+import type { RandomGenerator } from 'pure-rand/types/RandomGenerator';
 
-/** sfc32, seeded from a string by an FNV-1a style hash. */
-export function makeRng(seed: string): Rng {
-  let h = 0x811c9dc5;
-  const next = (salt: number) => {
-    h = Math.imul(h ^ salt, 0x01000193);
-    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193);
-    h ^= h >>> 15;
-    h = Math.imul(h, 0x85ebca6b);
-    h ^= h >>> 13;
-    return h >>> 0;
-  };
-  let a = next(1);
-  let b = next(2);
-  let c = next(3);
-  let d = 1;
-  const rng = () => {
-    const t = (((a + b) | 0) + d) | 0;
-    d = (d + 1) | 0;
-    a = b ^ (b >>> 9);
-    b = (c + (c << 3)) | 0;
-    c = (c << 21) | (c >>> 11);
-    c = (c + t) | 0;
-    return (t >>> 0) / 4294967296;
-  };
-  for (let i = 0; i < 15; i++) rng();
-  return rng;
+/** A seeded generator. Drawing from it changes it. */
+export type Rng = RandomGenerator;
+
+export const MAX_SEED = 0xffff_ffff;
+
+export const isSeed = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_SEED;
+
+/**
+ * Mersenne Twister mixes its seed well, so neighbouring seeds give unrelated games. The library's
+ * faster generators do not: their first draws follow the seed.
+ */
+export function makeRng(seed: number): Rng {
+  if (!isSeed(seed)) throw new Error(`A seed is a whole number from 0 to ${MAX_SEED}`);
+  return mersenne(seed);
 }
 
-export const randomInt = (rng: Rng, below: number): number => Math.floor(rng() * below);
+export const randomInt = (rng: Rng, below: number): number => uniformInt(rng, 0, below - 1);
 
 export function pick<T>(rng: Rng, items: readonly T[]): T {
   if (items.length === 0) throw new Error('Cannot pick from an empty list');

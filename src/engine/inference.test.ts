@@ -5,7 +5,7 @@ import { apply, legalActions, newGame } from './game';
 import { entropy, expectedLeft, scoreQuestions, scoreReveals } from './questions';
 import { makeRng, pick } from './rng';
 import { questionsFor, visibleTiles } from './rules';
-import { active, arbConfig, arbGame, playRandomly, wrongDeclaration } from './testing';
+import { active, arbConfig, arbGame, arbSeed, playRandomly, wrongDeclaration } from './testing';
 import { ALL_TILES, answer, color } from './tiles';
 import type { Hand, PlayerId, PlayerView } from './types';
 import { viewFor } from './view';
@@ -109,7 +109,7 @@ describe('candidates', () => {
 
   it('come down to one for everyone once the supply runs out', () => {
     fc.assert(
-      fc.property(fc.string(), arbConfig, fc.string(), (seed, config, playSeed) => {
+      fc.property(arbSeed, arbConfig, arbSeed, (seed, config, playSeed) => {
         const rng = makeRng(playSeed);
         let s = newGame(seed, config);
         // Some players may have dropped out along the way.
@@ -194,7 +194,7 @@ describe('scoring', () => {
   });
 
   it('scores a two-player opening reveal fast enough for a phone', () => {
-    const view = viewFor(newGame('perf', { players: 2, first: 0 }), 0);
+    const view = viewFor(newGame(1, { players: 2, first: 0 }), 0);
     const start = performance.now();
     for (let i = 0; i < 20; i++) scoreReveals(candidatesFor(view), view);
     // 100 ms on a mid-range phone; allow this machine a quarter of that.

@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { apply } from '../engine/game';
 import { makeRng, pick } from '../engine/rng';
-import { arbConfig, wrongDeclaration } from '../engine/testing';
+import { arbConfig, arbSeed, wrongDeclaration } from '../engine/testing';
 import { legalMoves } from '../engine/rules';
 import { viewFor } from '../engine/view';
 import {
@@ -21,8 +21,8 @@ const act = (s: Session, action: Parameters<typeof apply>[1]) =>
   sessionReducer(s, { type: 'act', action })!;
 
 /** Plays a whole game with a human who moves at random and never declares. */
-function playOut(seed: string, c: SoloConfig, steps = Infinity): Session {
-  const rng = makeRng(`t:${seed}`);
+function playOut(seed: number, c: SoloConfig, steps = Infinity): Session {
+  const rng = makeRng(seed);
   let s = startSession(seed, c);
   for (let i = 0; i < steps && s.state.phase !== 'over'; i++) {
     const action = nextBotAction(s, rng) ?? pick(rng, legalMoves(viewFor(s.state, HUMAN)));
@@ -34,7 +34,7 @@ function playOut(seed: string, c: SoloConfig, steps = Infinity): Session {
 describe('session', () => {
   let s: Session;
   beforeEach(() => {
-    s = startSession('abc', config);
+    s = startSession(3, config);
   });
 
   it('opens the window after every reveal and answer', () => {
@@ -44,7 +44,7 @@ describe('session', () => {
     s = sessionReducer(s, { type: 'close-window' })!;
     s = act(s, legalMoves(viewFor(s.state, 0))[0]!);
     expect(s.windowOpen).toBe(true);
-    expect(startSession('abc', { ...config, first: 1 }).windowOpen).toBe(true);
+    expect(startSession(3, { ...config, first: 1 }).windowOpen).toBe(true);
   });
 
   it('ignores an illegal action, such as a second tap', () => {
@@ -55,8 +55,8 @@ describe('session', () => {
   it('lets a ready bot declare before the human’s question is answered', () => {
     let found = false;
     for (let i = 0; i < 60 && !found; i++) {
-      const rng = makeRng(String(i));
-      let g = startSession(`ready${i}`, config);
+      const rng = makeRng(1000 + i);
+      let g = startSession(i, config);
       while (g.state.phase !== 'over' && !found) {
         const bot = nextBotAction(g, rng);
         if (bot?.type === 'declare' && g.state.toAct === HUMAN && g.state.phase === 'ask') {
@@ -71,10 +71,10 @@ describe('session', () => {
   });
 
   it('keeps going after the human is out, with no more windows', () => {
-    const numbers = wrongDeclaration(s.state, HUMAN, makeRng('x'))!;
+    const numbers = wrongDeclaration(s.state, HUMAN, makeRng(1))!;
     s = act(s, { type: 'declare', player: HUMAN, numbers });
     expect(s.windowOpen).toBe(false);
-    const rng = makeRng('y');
+    const rng = makeRng(2);
     while (s.state.phase !== 'over') {
       s = act(s, nextBotAction(s, rng)!);
       expect(s.windowOpen).toBe(false);
@@ -86,7 +86,7 @@ describe('session', () => {
 describe('saving', () => {
   it('rebuilds the same session', () => {
     fc.assert(
-      fc.property(fc.string(), arbConfig, fc.nat(40), (seed, base, steps) => {
+      fc.property(arbSeed, arbConfig, fc.nat(40), (seed, base, steps) => {
         const levels = (['easy', 'medium', 'hard'] as const).slice(0, base.players - 1);
         const s = {
           ...playOut(seed, { ...base, levels }, steps),
@@ -101,14 +101,15 @@ describe('saving', () => {
   });
 
   it('rejects saves it cannot trust', () => {
-    const good = JSON.parse(JSON.stringify(toSave(playOut('s', config, 6))));
+    const good = JSON.parse(JSON.stringify(toSave(playOut(8, config, 6))));
     expect(() => fromSave(good)).not.toThrow();
     for (const bad of [
       42,
       null,
       {},
       { ...good, version: 99 },
-      { ...good, seed: 'other' + good.seed, actions: [...good.actions, ...good.actions] },
+      { ...good, seed: 'old text seed' },
+      { ...good, seed: good.seed + 1, actions: [...good.actions, ...good.actions] },
       { ...good, notes: { crossed: 1 } },
       { ...good, config: { ...good.config, levels: ['genius', 'easy'] } },
     ]) {

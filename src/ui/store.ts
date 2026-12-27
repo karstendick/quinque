@@ -3,7 +3,7 @@ import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots
 import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
 import { reviewGame } from '../engine/review';
 import type { Review } from '../engine/reviewCore';
-import { type Rng, makeRng } from '../engine/rng';
+import { type Rng, isSeed, makeRng } from '../engine/rng';
 import { RuleError } from '../engine/rules';
 import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
@@ -30,7 +30,7 @@ export interface LogEntry {
 }
 
 export interface Session {
-  readonly seed: string;
+  readonly seed: number;
   readonly config: SoloConfig;
   readonly actions: readonly Action[];
   readonly notes: Notes;
@@ -71,7 +71,7 @@ function describe(before: GameState, action: Action, after: GameState): LogEntry
   };
 }
 
-export function startSession(seed: string, config: SoloConfig, maxAssist = 0): Session {
+export function startSession(seed: number, config: SoloConfig, maxAssist = 0): Session {
   const state = newGame(seed, config);
   return {
     seed,
@@ -138,7 +138,7 @@ export function nextBotAction(s: Session, rng: Rng): Action | null {
 
 interface SavedGame {
   version: number;
-  seed: string;
+  seed: number;
   config: SoloConfig;
   actions: readonly Action[];
   notes: Notes;
@@ -161,7 +161,7 @@ export function fromSave(raw: unknown): Session {
     throw new Error('Unknown save version');
   }
   const { config } = r;
-  if (typeof r.seed !== 'string' || config.levels.length !== config.players - 1) {
+  if (!isSeed(r.seed) || config.levels.length !== config.players - 1) {
     throw new Error('Unreadable setup');
   }
   if (!config.levels.every((l) => LEVELS.includes(l))) throw new Error('Unknown level');
@@ -184,8 +184,8 @@ export function loadSaved(): LoadResult {
   }
 }
 
-export function randomSeed(): string {
-  return Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+export function randomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]!;
 }
 
 // Hook -----------------------------------------------------------------------------------------
@@ -199,7 +199,7 @@ export interface SavedSummary {
 export interface SoloGame {
   readonly view: PlayerView;
   readonly names: readonly string[];
-  readonly seed: string;
+  readonly seed: number;
   readonly config: SoloConfig;
   readonly log: readonly LogEntry[];
   readonly notes: Notes;
@@ -223,7 +223,7 @@ export interface SoloStore {
   readonly game: SoloGame | null;
   readonly summary: SavedSummary | null;
   readonly discarded: boolean;
-  start(seed: string, config: SoloConfig): void;
+  start(seed: number, config: SoloConfig): void;
 }
 
 export function useSoloGame(): SoloStore {
@@ -231,7 +231,7 @@ export function useSoloGame(): SoloStore {
   const [session, dispatch] = useReducer(sessionReducer, initial.session);
   // The bots' own generator, unrelated to the deal.
   const rng = useRef<Rng | null>(null);
-  rng.current ??= makeRng(`bots:${Date.now()}:${Math.random()}`);
+  rng.current ??= makeRng(randomSeed());
 
   useEffect(() => {
     if (session) writeJson(SAVE_KEY, toSave(session));

@@ -7,7 +7,7 @@ import { reviewGame } from './review';
 import { type Review, fitsTable, reviewTable } from './reviewCore';
 import { makeRng } from './rng';
 import type { TableEvent, TableSetup } from './table';
-import { arbConfig, arbGame, playRandomly } from './testing';
+import { arbConfig, arbGame, arbSeed, playRandomly } from './testing';
 import { color } from './tiles';
 import type { Action, PlayerId } from './types';
 import { viewFor } from './view';
@@ -15,7 +15,7 @@ import { viewFor } from './view';
 const last = <T>(xs: readonly T[]): T => xs[xs.length - 1] as T;
 
 /** Everyone plays Hard. `patience` is how many moves seat 0 waits before declaring. */
-function playHard(seed: string, config: GameConfig, patience = 0) {
+function playHard(seed: number, config: GameConfig, patience = 0) {
   const rng = makeRng(seed);
   const actions: Action[] = [];
   let s: GameState = newGame(seed, config);
@@ -38,7 +38,7 @@ function playHard(seed: string, config: GameConfig, patience = 0) {
 describe('review', () => {
   it('finds nothing given up in best play', () => {
     fc.assert(
-      fc.property(fc.string(), arbConfig, (seed, config) => {
+      fc.property(arbSeed, arbConfig, (seed, config) => {
         const { actions, final } = playHard(seed, config);
         const r = reviewGame(seed, config, actions, 0);
         expect(r.revealLoss).toBeCloseTo(0, 8);
@@ -56,8 +56,8 @@ describe('review', () => {
     let waited = 0;
     for (let i = 0; i < 40; i++) {
       const config = { players: 2, first: 0 } as const;
-      const { actions, final } = playHard(`wait${i}`, config, 1);
-      const r = reviewGame(`wait${i}`, config, actions, 0);
+      const { actions, final } = playHard(i, config, 1);
+      const r = reviewGame(i, config, actions, 0);
       if (final.winner !== 0) continue;
       waited++;
       expect(r.declared!.move).toBeGreaterThan(r.solved!.move + 1);
