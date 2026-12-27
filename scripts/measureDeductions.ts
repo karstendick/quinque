@@ -23,11 +23,6 @@ interface TurnStart {
   milliseconds: number;
 }
 
-/** Keeps the bots' generators apart from the deals', which use seeds from 0. */
-const BOT_SEEDS = 1_000_000_000;
-/** Points in the game that fewer games than this reach are left out. */
-const FEWEST_SHOWN = 50;
-
 /** The fastest of three runs, so that other programs on the computer do not count. */
 function fastestRun(view: PlayerView): number {
   const runs = [0, 1, 2].map(() => {
@@ -39,7 +34,7 @@ function fastestRun(view: PlayerView): number {
 }
 
 function playGame(seed: number, players: PlayerCount, level: Level): TurnStart[] {
-  const rng = makeRng(BOT_SEEDS + seed);
+  const rng = makeRng(1_000_000_000 + seed); // kept apart from the deals, which use seeds from 0
   let state = newGame(seed, { players, first: 0 });
   let known: Tile[] = [];
   const turns: TurnStart[] = [];
@@ -124,7 +119,7 @@ for (const level of ['medium', 'easy'] as const) {
     printRow(`${level}, ${players}, every turn`, turns);
     for (const turn of [1, 2, 4, 6, 8, 10]) {
       const starts = turns.filter((t) => t.turn === turn);
-      if (starts.length >= FEWEST_SHOWN)
+      if (starts.length >= 50) // too few games to mean much otherwise
         printRow(`${level}, ${players}, turn ${turn}`, starts);
     }
   }
