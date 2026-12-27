@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
-const UPRIGHT = '(orientation: portrait) and (max-width: 700px)';
+// Ordinary phones held upright are at most 440 px wide. An open folding phone is 669 px, which is
+// enough to play on.
+const UPRIGHT = '(orientation: portrait) and (max-width: 600px)';
 
 /** Whether a phone is held upright, where the play screen does not fit. */
 export function useUpright(): boolean {
