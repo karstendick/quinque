@@ -1,55 +1,63 @@
-import { color, mapFive } from '../engine/tiles';
-import type { Clue, Hand, PlayerId, PlayerView } from '../engine/types';
+import { SLOTS, color, mapFive } from '../engine/tiles';
+import type { Clue, Hand, Notch, PlayerId, PlayerView, Slot } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
 import { TileFace } from './Tile';
 import { clueText, plural, possessive } from './text';
-
-// MOCKUP for #14: ?racks=1 draws each opponent's rack, with their clues, like your own stand.
-const RACKS = new URLSearchParams(location.search).get('racks') === '1';
-if (RACKS)
-  document.documentElement.dataset.racks = '1';
-
-function Rack({ hand, clues }: { hand: Hand; clues: readonly Clue[] }) {
-  const place = (n: number) => {
-    const all = clues.filter((c) => c.kind === 'categorize' && c.notch === n);
-    return (
-      <span key={`n${n}`} className="r-notch">
-        <span className="r-dent" />
-        <span className={`r-pile n${all.length} ${all.length > 2 ? 'few' : ''} ${all.length > 3 ? 'many' : ''}`}>
-          {all.length > 3 && <span className="r-more">+{all.length - 2}</span>}
-          {all.map((c, i) => <TileFace key={c.tile} tile={c.tile} extra={`back${all.length - 1 - i}`} />)}
-        </span>
-      </span>
-    );
-  };
-  return (
-    <span className="rack">
-      {hand.map((t, s) => {
-        const all = clues.filter((c) => c.kind === 'compare' && c.slot === s);
-        return [
-          place(s),
-          <span key={`s${s}`} className="r-slot">
-            <TileFace tile={t} extra="r-own" />
-            <span className={`r-front ${all.length > 2 ? 'many' : ''}`}>
-              {all.length > 2 && <span className="r-more">+{all.length - 2}</span>}
-              {all.map((c) => c.kind === 'compare' && (
-                <span key={c.tile} className={c.same ? 'r-same' : 'r-turned'}><TileFace tile={c.tile} /></span>
-              ))}
-            </span>
-          </span>,
-        ];
-      })}
-      {place(5)}
-    </span>
-  );
-}
 
 /** Opponents clockwise from the player on the viewer's left. */
 export function opponentsOf(view: PlayerView) {
   const count = view.others.length + 1;
   return [...view.others].sort(
     (a, b) => ((a.id - view.me + count) % count) - ((b.id - view.me + count) % count),
+  );
+}
+
+/**
+ * An opponent's five tiles with their clues around them, laid out like the player's own stand.
+ * Rows across the screen show every clue. Racks side by side show the newest two or three in each
+ * place and count the rest: styles.css decides which, so everything is rendered here.
+ */
+function Rack({ hand, clues }: { hand: Hand; clues: readonly Clue[] }) {
+  const crowd = (count: number, room: number) =>
+    `${count > 2 ? 'several' : ''} ${count > room ? 'crowded' : ''}`;
+  const more = (count: number, room: number) =>
+    count > room && <span className="more">+{count - 2}</span>;
+  const notch = (n: Notch) => {
+    const here = clues.filter((c) => c.kind === 'categorize' && c.notch === n);
+    return (
+      <span key={`n${n}`} className="rack-notch">
+        <span className="dent" />
+        <span className={`rack-sorted ${crowd(here.length, 3)}`}>
+          {more(here.length, 3)}
+          {here.map((c) => (
+            <TileFace key={c.tile} tile={c.tile} />
+          ))}
+        </span>
+      </span>
+    );
+  };
+  const slot = (s: Slot) => {
+    const here = clues.filter((c) => c.kind === 'compare').filter((c) => c.slot === s);
+    return (
+      <span key={`s${s}`} className="rack-slot">
+        <TileFace tile={hand[s]} className="own" />
+        <span className={`rack-compared ${crowd(here.length, 2)}`}>
+          {more(here.length, 2)}
+          {here.map((c) => (
+            <span key={c.tile} className={c.same ? 'upright' : 'turned'}>
+              <TileFace tile={c.tile} />
+            </span>
+          ))}
+        </span>
+      </span>
+    );
+  };
+  return (
+    <span className="rack">
+      {SLOTS.map((s) => [notch(s), slot(s)])}
+      {notch(5)}
+    </span>
   );
 }
 
@@ -65,17 +73,17 @@ export function Opponents({
   onOpen: (id: PlayerId) => void;
 }) {
   return (
-    <div className="opponents">
+    <div className={`opponents of-${view.others.length}`}>
       {opponentsOf(view).map(({ id, hand }) => {
         const out = view.eliminated.includes(id);
         const turn = view.toAct === id;
-        const clues = view.clues[id]?.length ?? 0;
+        const clues = view.clues[id] ?? [];
         return (
           <button
             key={id}
             type="button"
-            className={`opponent ${turn ? 'turn' : ''} ${out ? 'out' : ''}`}
-            aria-label={`${names[id]}${turn ? ', their turn' : ''}${out ? ', out of the game' : ''}: ${hand.join(', ')}. ${plural(clues, 'clue')}. Show details.`}
+            className={`opponent ${turn ? 'their-turn' : ''} ${out ? 'out' : ''}`}
+            aria-label={`${names[id]}${turn ? ', their turn' : ''}${out ? ', out of the game' : ''}: ${hand.join(', ')}. ${plural(clues.length, 'clue')}. Show details.`}
             onClick={() => onOpen(id)}
           >
             <span className="opponent-name">
@@ -86,13 +94,7 @@ export function Opponents({
               {out && <small>out</small>}
               {!out && badge?.(id) && <small>{badge(id)}</small>}
             </span>
-            {RACKS ? <Rack hand={hand} clues={view.clues[id] ?? []} /> : (
-            <span className="opponent-tiles">
-              {hand.map((n) => (
-                <TileFace key={n} tile={n} />
-              ))}
-            </span>
-            )}
+            <Rack hand={hand} clues={clues} />
           </button>
         );
       })}

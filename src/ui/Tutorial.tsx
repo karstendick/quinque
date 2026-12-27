@@ -10,7 +10,9 @@ const COLORS: Five<Color> = [2, 4, 1, 3, 0];
 const EMPTY = [null, null, null, null, null];
 const HAND = [3, 20, 27, 39, 56];
 const CATEGORIZED: Clue = { kind: 'categorize', tile: 37, notch: 3 };
-const COMPARED: Clue = { kind: 'compare', tile: 28, slot: 2, same: true };
+const MATCH: Clue = { kind: 'compare', tile: 28, slot: 2, same: true };
+const MISMATCH: Clue = { kind: 'compare', tile: 45, slot: 3, same: false };
+const CLUES = [CATEGORIZED, MATCH, MISMATCH];
 
 const PAGES: readonly { title: string; body: ReactNode }[] = [
   {
@@ -50,12 +52,14 @@ const PAGES: readonly { title: string; body: ReactNode }[] = [
           First tap a color to <strong>reveal</strong> a tile into the pool. Then use any pool tile
           to ask one question:
         </p>
-        <Stand colors={COLORS} numbers={EMPTY} clues={[CATEGORIZED, COMPARED]} />
+        <Stand colors={COLORS} numbers={EMPTY} clues={CLUES} />
         <p>
           <strong>{QUESTION_NAMES.categorize}</strong> puts the tile where it belongs in your
           order. Here 37 sits after your third tile, so three of your numbers are lower.{' '}
           <strong>{QUESTION_NAMES.compare}</strong> asks whether one of your tiles has the same
-          number of dots. Here tile 3 matches 28, so it has three.
+          number of dots. An
+          upright tile matches: tile 3 has three dots, like 28. A tile on its side does not: tile 4
+          has one or two, because 45 has three.
         </p>
       </>
     ),
@@ -64,7 +68,7 @@ const PAGES: readonly { title: string; body: ReactNode }[] = [
     title: 'Declare to win',
     body: (
       <>
-        <Stand colors={COLORS} numbers={HAND} clues={[CATEGORIZED, COMPARED]} known />
+        <Stand colors={COLORS} numbers={HAND} clues={CLUES} known />
         <p>
           You can declare at any moment, even on someone else’s turn. You get one guess. All five
           right wins at once. Anything wrong and you are out.
