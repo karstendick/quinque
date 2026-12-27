@@ -9,6 +9,7 @@ import { CluesDialog } from './CluesDialog';
 import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { HintDialog } from './HintDialog';
+import { NudgeButtons } from './NudgeButtons';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
@@ -33,6 +34,7 @@ import {
 import { useAssist } from './useAssist';
 import { useFocusFallback } from './useFocus';
 import { useNotepad } from './useNotepad';
+import { useNudge } from './useNudge';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 import { useQuestionPick } from './useQuestionPick';
 
@@ -87,6 +89,15 @@ export function Game({
   const asking = myTurn && view.phase === 'ask' && !draft;
   const waiting = playing && game.windowOpen && !(myTurn && view.phase === 'ask');
   const canReveal = myTurn && view.phase === 'reveal' && !waiting && !draft;
+  const nudging = settings.assist === ASSIST.nudges && canReveal;
+  const nudge = useNudge({
+    view,
+    notes,
+    setNotes: game.setNotes,
+    available: nudging,
+    speaksUp: settings.pacing === 'relaxed',
+    moment: log.length,
+  });
   const pick = useQuestionPick(view, asking);
   const { tile, question } = pick;
   const last = log[log.length - 1];
@@ -94,7 +105,7 @@ export function Game({
 
   // The answer to the player's own question, until the next move.
   const answered = playing && last?.player === view.me && !myTurn;
-  const justAnswered = answered ? (view.clues[view.me]?.at(-1) ?? null) : null;
+  const justAnswered = answered ? (view.clues[view.me]?.slice(-1) ?? []) : [];
 
   const coaching = settings.assist === ASSIST.coach && playing;
   const hinting = coaching && (settings.alwaysHint || hintAt === log.length);
@@ -185,6 +196,8 @@ export function Game({
       return last?.text ?? `${names[toAct]} goes first.`;
     if (writing !== null)
       return 'Tap a number to write it on your stand.';
+    if (nudge.text !== null)
+      return nudge.text;
     const best = hinting ? assist.reveals[0] : undefined;
     if (canReveal && best)
       return `Your turn. Try revealing ${colorName(best.color)}.`;
@@ -237,7 +250,7 @@ export function Game({
         known={!!view.myHand}
         clues={view.clues[view.me] ?? []}
         fits={assist.fits}
-        highlight={remark?.clue ?? justAnswered}
+        highlight={remark?.clues ?? nudge.clues ?? justAnswered}
         targeting={tile !== null}
         comparing={pick.kind === 'compare'}
         target={question?.kind === 'compare' ? question.slot : null}
@@ -256,7 +269,7 @@ export function Game({
       <Board
         label={draft || writing !== null ? 'Choose numbers' : 'Notepad: tap to cross out'}
         mode={draft || writing !== null ? 'pick' : 'cross'}
-        cell={(n) => notepad.cell(n, answers)}
+        cell={(n) => ({ ...notepad.cell(n, answers), missed: nudge.answer.includes(n) })}
         onTap={tapNumber}
       />
 
@@ -298,6 +311,23 @@ export function Game({
               <button type="button" className="primary" onClick={step}>
                 Continue
               </button>
+            )}
+            {nudge.text !== null ? (
+              <NudgeButtons
+                nudge={nudge}
+                onNext={() => {
+                  setWriting(null);
+                  notepad.say(null);
+                  nudge.next();
+                }}
+              />
+            ) : (
+              nudging &&
+              settings.pacing === 'live' && (
+                <button type="button" onClick={nudge.open}>
+                  Missed any?
+                </button>
+              )
             )}
             <div className="side-row">
               {question ? (
@@ -372,7 +402,8 @@ export function Game({
       </aside>
 
       <p className="sr-only" role="status" aria-live="polite">
-        {tile !== null ? status() : last?.text} {over && status()}
+        {tile !== null ? status() : last?.text} {over && status()} {nudge.text}{' '}
+        {nudge.answer.join(', ')}
       </p>
 
       {open?.kind === 'opponent' && (

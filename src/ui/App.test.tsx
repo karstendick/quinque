@@ -294,6 +294,22 @@ describe('assist', () => {
     expect(screen.getByText(`${n} is in the pool.`)).toBeTruthy();
   });
 
+  it.each([
+    [0, 'Off'],
+    [1, 'Bookkeeping'],
+    [2, 'Deductions'],
+    [3, 'Coach'],
+  ])('reads %s, saved before there were nudges, as %s, and then saves its name', (saved, name) => {
+    setLevel(saved);
+    startGame();
+    click(button('Menu'));
+    expect(screen.getByLabelText(name)).toHaveProperty('checked', true);
+    expect(screen.queryByLabelText('Always show suggestions') !== null).toBe(name === 'Coach');
+    click(screen.getByLabelText('Dark')); // saves the settings
+    expect(JSON.parse(localStorage.getItem('quinque.settings')!).assist).toBe(name.toLowerCase());
+    expect(JSON.parse(localStorage.getItem('quinque.solo')!).maxAssist).toBe(name.toLowerCase());
+  });
+
   it('suggests a reveal and a question at Coach, then rates the choice', () => {
     setLevel(3);
     startGame();
@@ -307,6 +323,84 @@ describe('assist', () => {
     expect(document.querySelector('.status')!.textContent).toMatch(rating);
     expect(screen.getByRole('status').textContent).toMatch(rating);
     expect(button('Ask')).toBeTruthy();
+  });
+});
+
+describe('nudges', () => {
+  const status = () => document.querySelector('.status')!.textContent;
+  const outlined = () => screen.queryAllByRole('button', { name: /can be ruled out/ });
+
+  it('help one step at a time from the first turn, and never block it', () => {
+    save({ assist: 'nudges' });
+    startGame();
+    const total = Number(/^You can rule out (\d+) more numbers from the color order\.$/.exec(status()!)![1]);
+    expect(outlined()).toHaveLength(0);
+    click(button('Where?'));
+    expect(status()).toBe('Look at the order of your colors.');
+    expect(outlined()).toHaveLength(0);
+    click(button('Answer'));
+    expect(status()).toBe(`The order of your colors rules out the ${total} outlined numbers.`);
+    expect(outlined()).toHaveLength(total);
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull(); // there is only one group
+
+    click(outlined()[0]!);
+    expect(outlined()).toHaveLength(total - 1);
+    outlined().forEach(click);
+    expect(status()).toBe('There is nothing more to rule out.');
+    click(button('Done'));
+    expect(status()).toBe('Your turn. Reveal a color.');
+    expect(button('Check my notes')).toBeTruthy();
+  });
+
+  it('let the player carry on without answering', () => {
+    save({ assist: 'nudges' });
+    startGame();
+    click(button(/^Reveal red/));
+    expect(status()).toMatch(/Pick a pool tile/);
+    expect(screen.queryByRole('button', { name: 'Where?' })).toBeNull();
+  });
+
+  it('stay away once dismissed, even after a reload, until there is something new', () => {
+    save({ assist: 'nudges' });
+    startGame();
+    const total = Number(/\d+/.exec(status()!)![0]);
+    click(button('Not now'));
+    expect(status()).toBe('Your turn. Reveal a color.');
+    cleanup();
+    render(<App />);
+    click(button(/Resume/));
+    expect(status()).toBe('Your turn. Reveal a color.');
+
+    click(button(/^Reveal red/));
+    click(within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button')[0]!);
+    click(button('Sort it'));
+    click(button('Ask'));
+    while (screen.queryByRole('button', { name: 'Continue' }))
+      click(button('Continue'));
+    // The first clue rules out more. The count is everything missed, not only what is new.
+    expect(status()).toMatch(/color order, \d+ from a single clue\.$/);
+    expect(Number(/\d+/.exec(status()!)![0])).toBeGreaterThan(total);
+  });
+
+  it('wait to be asked in Live pacing', () => {
+    save({ assist: 'nudges', pacing: 'live' });
+    startGame();
+    expect(status()).toBe('Your turn. Reveal a color.');
+    click(button('Missed any?'));
+    expect(status()).toMatch(/^You can rule out/);
+    click(button('Not now'));
+    expect(button('Missed any?')).toBeTruthy();
+  });
+
+  it('are not offered at other levels', () => {
+    for (const assist of ['off', 'bookkeeping', 'deductions', 'coach']) {
+      save({ assist, pacing: 'live' });
+      startGame();
+      expect(status()).toMatch(/^Your turn/);
+      expect(screen.queryByRole('button', { name: 'Missed any?' })).toBeNull();
+      cleanup();
+      localStorage.removeItem('quinque.solo');
+    }
   });
 });
 

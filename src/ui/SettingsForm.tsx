@@ -19,7 +19,7 @@ export function AssistChoice({
         options={Object.values(ASSIST).map((value) => ({ value, label: ASSIST_NAMES[value] }))}
         hint={ASSIST_HINTS[settings.assist]}
       />
-      {settings.assist === 3 && (
+      {settings.assist === ASSIST.coach && (
         <label className="check">
           <input
             type="checkbox"

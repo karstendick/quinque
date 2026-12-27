@@ -1270,6 +1270,9 @@ dialog .dent {
 .cell.flagged .tile {
   outline: calc(3 * var(--u)) dashed var(--danger);
 }
+.cell.missed .tile {
+  outline: calc(3 * var(--u)) solid var(--accent);
+}
 .play .pile.best {
   border: calc(3 * var(--u)) solid var(--accent);
 }

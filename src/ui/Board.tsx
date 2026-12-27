@@ -12,6 +12,8 @@ export interface CellState {
   /** Written in an answer box or picked in a form. */
   picked?: boolean;
   flagged?: boolean;
+  /** Part of the answer a nudge gives. */
+  missed?: boolean;
   disabled?: boolean;
 }
 
@@ -55,6 +57,7 @@ export function Board({ label, cell, onTap, mode = 'cross' }: BoardProps) {
           s.auto && 'ruled out',
           s.picked && 'chosen',
           s.flagged && 'still possible',
+          s.missed && 'can be ruled out',
           s.disabled && 'not available',
         ].filter(Boolean);
         return (
@@ -63,7 +66,7 @@ export function Board({ label, cell, onTap, mode = 'cross' }: BoardProps) {
             type="button"
             data-tile={n}
             tabIndex={n === focus ? 0 : -1}
-            className={`cell ${s.crossed ? 'crossed' : ''} ${s.auto ? 'auto' : ''} ${s.picked ? 'picked' : ''} ${s.flagged ? 'flagged' : ''}`}
+            className={`cell ${s.crossed ? 'crossed' : ''} ${s.auto ? 'auto' : ''} ${s.picked ? 'picked' : ''} ${s.flagged ? 'flagged' : ''} ${s.missed ? 'missed' : ''}`}
             aria-label={[tileLabel(n), ...notes].join(', ')}
             aria-pressed={mode === 'pick' ? !!s.picked : !!s.crossed}
             aria-disabled={s.disabled || undefined}

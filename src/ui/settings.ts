@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
-import type { Assist } from '../engine/coach';
+import { ASSIST, type Assist } from '../engine/coach';
 import { APPEARANCES, type Appearance, applyAppearance } from './appearance';
-import { isRecord } from './parse';
+import { assistName, isRecord, parseAssist } from './parse';
 import { readJson, SETTINGS_KEY, writeJson } from './storage';
 
 export interface Settings {
@@ -16,7 +16,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   pacing: 'relaxed',
   pauseSeconds: 5,
-  assist: 1,
+  assist: ASSIST.bookkeeping,
   alwaysHint: false,
   seenTutorial: false,
   appearance: 'device',
@@ -32,7 +32,7 @@ export function parseSettings(raw: unknown): Settings {
       seconds >= PAUSE_RANGE.min && seconds <= PAUSE_RANGE.max
         ? seconds
         : DEFAULT_SETTINGS.pauseSeconds,
-    assist: ([0, 1, 2, 3] as const).find((a) => a === r.assist) ?? DEFAULT_SETTINGS.assist,
+    assist: parseAssist(r.assist) ?? DEFAULT_SETTINGS.assist,
     alwaysHint: r.alwaysHint === true,
     seenTutorial: r.seenTutorial === true,
     appearance: APPEARANCES.find((a) => a === r.appearance) ?? DEFAULT_SETTINGS.appearance,
@@ -45,7 +45,7 @@ export function useSettings(): [Settings, (change: Partial<Settings>) => void] {
   const update = useCallback((change: Partial<Settings>) => {
     set((old) => {
       const next = { ...old, ...change };
-      writeJson(SETTINGS_KEY, next);
+      writeJson(SETTINGS_KEY, { ...next, assist: assistName(next.assist) });
       return next;
     });
   }, []);

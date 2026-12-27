@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TableSetup } from '../engine/table';
+import { ASSIST } from '../engine/coach';
 import { App } from './App';
 import { APPEARANCES, applyAppearance } from './appearance';
 import { EMPTY_NOTES } from './notes';
@@ -68,8 +69,8 @@ describe('appearance', () => {
     },
   );
   it('keeps the other settings from a save without it', () => {
-    const old = { pacing: 'live', pauseSeconds: 8, assist: 3, alwaysHint: true, seenTutorial: true };
-    expect(parseSettings(old)).toEqual({ ...old, appearance: 'device' });
+    const old = { pacing: 'live', pauseSeconds: 8, assist: 'coach', alwaysHint: true, seenTutorial: true };
+    expect(parseSettings(old)).toEqual({ ...old, assist: ASSIST.coach, appearance: 'device' });
     expect(parseSettings({ ...old, appearance: 'blue' }).appearance).toBe('device');
   });
   it('can be changed on the start screen, applies at once and is remembered', () => {

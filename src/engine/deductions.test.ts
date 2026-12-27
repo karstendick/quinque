@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { candidatesFor, enumerateHands, excludedTiles } from './candidates';
-import { ASSIST, autoCrossed, explain } from './coach';
-import { missedDeductions, smallestClueSet } from './deductions';
+import { ASSIST, autoCrossed } from './coach';
+import { groupByClues, missedDeductions, smallestClueSet } from './deductions';
 import { type ArbGame, active, arbGame, playRandomly } from './testing';
 import { ALL_TILES } from './tiles';
 import type { Clue, PlayerView, Tile } from './types';
@@ -134,28 +134,6 @@ describe('smallestClueSet', () => {
     }
     expect([...sizes]).toEqual(expect.arrayContaining([0, 1, 2, 3]));
   });
-
-  it('agrees with the reasons the coach gives', () => {
-    fc.assert(
-      fc.property(arbGame, (g) => {
-        for (const view of finalViews(g)) {
-          for (const n of ALL_TILES) {
-            const reason = explain(view, n);
-            const clues = smallestClueSet(view, n);
-            if (reason === null)
-              expect(clues).toBeNull();
-            else if (reason.kind === 'clue')
-              expect(clues).toEqual([reason.clue]);
-            else if (reason.kind === 'together')
-              expect(clues!.length).toBeGreaterThan(1);
-            else
-              expect(clues).toEqual([]);
-          }
-        }
-      }),
-      { numRuns: 60 },
-    );
-  });
 });
 
 describe('missedDeductions', () => {
@@ -198,6 +176,31 @@ describe('missedDeductions', () => {
             const harder = next.clues.length - before.clues.length;
             expect(harder > 0 || (harder === 0 && next.tile > before.tile)).toBe(true);
           });
+        }
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
+
+describe('groupByClues', () => {
+  it('puts every deduction in one group, easiest first, with clues that rule it out', () => {
+    fc.assert(
+      fc.property(arbGame, (g) => {
+        for (const view of finalViews(g)) {
+          const missed = missedDeductions(view, []);
+          const groups = groupByClues(missed);
+          expect(new Set(groups.map((group) => group.key)).size).toBe(groups.length);
+          expect(groups.flatMap((group) => group.tiles).sort((a, b) => a - b)).toEqual(
+            missed.map((d) => d.tile).sort((a, b) => a - b),
+          );
+          const sizes = groups.map((group) => group.clues.length);
+          expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+          for (const { clues, tiles } of groups) {
+            const possible = possibleWith(view, clues);
+            for (const n of tiles)
+              expect(possible.has(n)).toBe(false);
+          }
         }
       }),
       { numRuns: 60 },

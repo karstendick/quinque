@@ -1,10 +1,12 @@
 import * as fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { ASSIST } from '../engine/coach';
 import { apply } from '../engine/game';
 import { makeRng, pick } from '../engine/rng';
 import { arbConfig, arbSeed, wrongDeclaration } from '../engine/testing';
 import { legalMoves } from '../engine/rules';
 import { viewFor } from '../engine/view';
+import { EMPTY_NOTES } from './notes';
 import {
   type Session,
   type SoloConfig,
@@ -90,7 +92,7 @@ describe('saving', () => {
         const levels = (['easy', 'medium', 'hard'] as const).slice(0, base.players - 1);
         const s = {
           ...playOut(seed, { ...base, levels }, steps),
-          notes: { crossed: [3, 9], answers: [null, 4, null, null, null] },
+          notes: { crossed: [3, 9], answers: [null, 4, null, null, null], dismissed: [7] },
           maxAssist: 2 as const,
         };
         const back = fromSave(JSON.parse(JSON.stringify(toSave(s))));
@@ -98,6 +100,21 @@ describe('saving', () => {
       }),
       { numRuns: 40 },
     );
+  });
+
+  it('keeps the meaning of saves from before there were nudges', () => {
+    const notes = { crossed: [3], answers: EMPTY_NOTES.answers };
+    const save = JSON.parse(JSON.stringify(toSave(startSession(3, config))));
+    for (const [saved, level] of [
+      [0, ASSIST.off],
+      [1, ASSIST.bookkeeping],
+      [2, ASSIST.deductions],
+      [3, ASSIST.coach],
+    ]) {
+      const old = fromSave({ ...save, notes, maxAssist: saved });
+      expect(old.maxAssist).toBe(level);
+      expect(old.notes).toEqual({ ...notes, dismissed: [] });
+    }
   });
 
   it('rejects saves it cannot trust', () => {

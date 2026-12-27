@@ -9,7 +9,7 @@ import type { AssistInfo } from './useAssist';
 /** Something the app says in answer to a tap, until the next move. */
 interface Remark {
   readonly text: string;
-  readonly clue?: Clue;
+  readonly clues?: readonly Clue[];
   readonly flagged?: readonly Tile[];
 }
 
@@ -44,7 +44,7 @@ export function useNotepad({
       if (!why)
         return;
       const text = reasonText(n, why, names, view.me);
-      say(why.kind === 'clue' ? { text, clue: why.clue } : { text });
+      say(why.kind === 'clues' ? { text, clues: why.clues } : { text });
     } else {
       const crossed = notes.crossed.includes(n)
         ? notes.crossed.filter((x) => x !== n)

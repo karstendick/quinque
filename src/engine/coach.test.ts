@@ -28,6 +28,7 @@ describe('coach', () => {
           const c = candidatesFor(view);
           expect(autoCrossed(view, ASSIST.off, c).size).toBe(0);
           expect(autoCrossed(view, ASSIST.bookkeeping, c)).toEqual(visibleTiles(view));
+          expect(autoCrossed(view, ASSIST.nudges, c)).toEqual(excludedTiles(view));
           const out = autoCrossed(view, ASSIST.deductions, c);
           for (const n of s.hands[p]!)
             expect(out.has(n)).toBe(false);
@@ -53,10 +54,9 @@ describe('coach', () => {
               continue;
             if (why.kind === 'stand')
               expect(s.hands[why.player]).toContain(n);
-            if (why.kind === 'clue') {
-              expect(view.clues[p]).toContain(why.clue);
-              const alone = enumerateHands(view.myColors, excludedTiles(view), [why.clue]);
-              expect([...alone.data]).not.toContain(n);
+            if (why.kind === 'clues') {
+              const left = enumerateHands(view.myColors, excludedTiles(view), why.clues);
+              expect([...left.data]).not.toContain(n);
             }
           }
         }
@@ -79,7 +79,7 @@ describe('coach', () => {
       }
     }
     expect([...kinds].sort()).toEqual(
-      ['clue', 'guess', 'order', 'pool', 'stand', 'together', 'used'],
+      ['clues', 'guess', 'order', 'pool', 'stand', 'used'],
     );
   });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import type { Assist } from '../engine/coach';
+import { ASSIST, type Assist } from '../engine/coach';
 import { fitsTable } from '../engine/reviewTable';
 import {
   type TableEvent,
@@ -12,6 +12,7 @@ import type { Hand, PlayerId } from '../engine/types';
 import { playerIds, toFive } from '../engine/tiles';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
 import {
+  assistName,
   parseAssist,
   parseColor,
   parseHand,
@@ -95,7 +96,7 @@ export const toTableSave = ({ setup, events, notes, maxAssist, myNumbers }: Tabl
   setup,
   events,
   notes,
-  maxAssist,
+  maxAssist: assistName(maxAssist),
   ...(myNumbers ? { myNumbers } : {}),
 });
 
@@ -143,7 +144,7 @@ export function parseTableSave(raw: unknown): TableSession {
     setup,
     events,
     notes: parseNotes(r.notes),
-    maxAssist: parseAssist(r.maxAssist),
+    maxAssist: parseAssist(r.maxAssist) ?? ASSIST.off,
     ...(myNumbers && fitsTable(setup, events, myNumbers) ? { myNumbers } : {}),
   };
 }

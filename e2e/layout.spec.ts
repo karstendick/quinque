@@ -43,3 +43,56 @@ for (const bots of [1, 3] as const) {
     await fits();
   });
 }
+
+test('the game fits while a nudge helps, step by step', async ({ page }) => {
+  // A table game whose clues give every kind of deduction, so the nudge has the most to say.
+  await page.addInitScript(() => {
+    const clues = [
+      { kind: 'categorize', tile: 5, notch: 0 },
+      { kind: 'compare', tile: 1, slot: 0, same: true },
+      { kind: 'categorize', tile: 40, notch: 3 },
+      { kind: 'compare', tile: 48, slot: 2, same: false },
+    ];
+    const save = {
+      version: 1,
+      setup: {
+        players: ['You', 'Emma', 'Raj', 'Mia'],
+        me: 0,
+        first: 0,
+        myColors: [2, 4, 1, 3, 0],
+        hands: { 1: [17, 23, 29, 35, 46], 2: [14, 31, 43, 45, 57], 3: [4, 12, 25, 26, 38] },
+        pool: [19, 21, 28, 37, 50],
+      },
+      events: clues.flatMap((clue) => [
+        { type: 'reveal', player: 0, tile: clue.tile },
+        { type: 'myClue', clue },
+      ]),
+      notes: { crossed: [], answers: [null, null, null, null, null] },
+      maxAssist: 'nudges',
+    };
+    localStorage.setItem('quinque.settings', JSON.stringify({ seenTutorial: true, assist: 'nudges' }));
+    localStorage.setItem('quinque.table', JSON.stringify(save));
+  });
+  await page.goto('/');
+  await button(page, /^Resume table game/).click();
+  await button(page, 'Menu').click();
+  await choose(page, 'Whose turn is it?', 'You');
+  await button(page, 'Close').click();
+
+  const status = page.locator('.status');
+  await expect(status).toContainText(/from the color order, \d+ from a single clue, \d+ by combining clues/);
+  await expectToFit(page);
+  await button(page, 'Where?').click();
+  await expect(status).toContainText('Look at');
+  await expectToFit(page);
+  await button(page, 'Answer').click();
+  await expectToFit(page);
+  while (await button(page, 'Next').isVisible()) {
+    await button(page, 'Next').click();
+    await expectToFit(page);
+    await button(page, 'Answer').click();
+    await expect(status).toContainText(/rules? out/);
+    await expectToFit(page);
+  }
+  await expect(status).toContainText('together rule out');
+});

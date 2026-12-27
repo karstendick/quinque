@@ -1,10 +1,9 @@
 import {
   type Candidates,
-  candidatesFor,
-  enumerateHands,
   excludedTiles,
   hasCandidate,
 } from './candidates';
+import { smallestClueSet } from './deductions';
 import {
   EPSILON,
   type ScoredQuestion,
@@ -18,7 +17,7 @@ import { ALL_TILES, SLOTS, playerIds } from './tiles';
 import type { Clue, PlayerId, PlayerView, Question, Tile } from './types';
 
 /** Assist levels, each adding to the one before. */
-export const ASSIST = { off: 0, bookkeeping: 1, deductions: 2, coach: 3 } as const;
+export const ASSIST = { off: 0, bookkeeping: 1, nudges: 2, deductions: 3, coach: 4 } as const;
 export type Assist = (typeof ASSIST)[keyof typeof ASSIST];
 
 /** The numbers that still fit each slot, ascending. */
@@ -35,6 +34,8 @@ export function autoCrossed(view: PlayerView, level: Assist, c: Candidates): Set
     return new Set();
   if (level === ASSIST.bookkeeping)
     return visibleTiles(view);
+  if (level === ASSIST.nudges)
+    return excludedTiles(view);
   const possible = new Set(numbersBySlot(c).flat());
   return new Set(ALL_TILES.filter((n) => !possible.has(n)));
 }
@@ -51,10 +52,7 @@ export type Reason =
   | { kind: 'used'; player: PlayerId }
   | { kind: 'guess'; player: PlayerId }
   | { kind: 'order' } // no clue needed: the slot colors and visible numbers rule it out
-  | { kind: 'clue'; clue: Clue }
-  | { kind: 'together' };
-
-const contains = (c: Candidates, n: Tile): boolean => c.data.includes(n);
+  | { kind: 'clues'; clues: readonly Clue[] }; // a smallest set that rules it out
 
 /** Why a number cannot be in the viewer's hand, or null if it still can. */
 export function explain(view: PlayerView, n: Tile): Reason | null {
@@ -70,15 +68,10 @@ export function explain(view: PlayerView, n: Tile): Reason | null {
   if (guess)
     return { kind: 'guess', player: guess.player };
 
-  if (contains(candidatesFor(view), n))
+  const clues = smallestClueSet(view, n);
+  if (!clues)
     return null;
-  const out = excludedTiles(view);
-  if (!contains(enumerateHands(view.myColors, out, []), n))
-    return { kind: 'order' };
-  const clue = (view.clues[view.me] ?? []).find(
-    (one) => !contains(enumerateHands(view.myColors, out, [one]), n),
-  );
-  return clue ? { kind: 'clue', clue } : { kind: 'together' };
+  return clues.length === 0 ? { kind: 'order' } : { kind: 'clues', clues };
 }
 
 export interface RevealAdvice extends ScoredReveal {

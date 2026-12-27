@@ -1,5 +1,6 @@
 import type { Level } from '../engine/bots';
 import type { Assist, Reason } from '../engine/coach';
+import type { DeductionGroup } from '../engine/deductions';
 import type { ScoredQuestion } from '../engine/questions';
 import { must } from '../engine/must';
 import type { TableEvent, TableSetup } from '../engine/table';
@@ -77,14 +78,16 @@ export function clueLogText(name: string, c: Clue): string {
 export const ASSIST_NAMES: Readonly<Record<Assist, string>> = {
   0: 'Off',
   1: 'Bookkeeping',
-  2: 'Deductions',
-  3: 'Coach',
+  2: 'Nudges',
+  3: 'Deductions',
+  4: 'Coach',
 };
 export const ASSIST_HINTS: Readonly<Record<Assist, string>> = {
   0: 'A blank notepad. You cross out everything by hand.',
   1: 'Crosses out every number you can see, and can check your notes for mistakes.',
-  2: 'Also crosses out every number that no longer fits, and says why.',
-  3: 'Also suggests what to reveal and ask, and rates your question before you ask it.',
+  2: 'Also tells you when you could rule out more numbers, with hints if you want them.',
+  3: 'Crosses out every number that no longer fits, and says why.',
+  4: 'Also suggests what to reveal and ask, and rates your question before you ask it.',
 };
 
 export const bitsText = (bits: number): string => `${bits.toFixed(2)} bits`;
@@ -115,11 +118,54 @@ export function reasonText(n: Tile, why: Reason, names: readonly string[], me: P
       return `${names[why.player]} named ${n} in a wrong guess, so it is not on your stand.`;
     case 'order':
       return `${n} cannot fit the order of your colors.`;
-    case 'clue':
-      return `One clue rules out ${n}: ${clueText(why.clue)}.`;
-    case 'together':
-      return `No remaining hand fits all your clues with ${n}.`;
+    case 'clues': {
+      const [clue, ...others] = why.clues;
+      return clue && others.length === 0
+        ? `One clue rules out ${n}: ${clueText(clue)}.`
+        : `${clueTiles(why.clues)} together rule out ${n}.`;
+    }
   }
+}
+
+/** The tiles of some clues, e.g. "37, 5 and 28". */
+const clueTiles = (clues: readonly Clue[]): string =>
+  clues.map((c) => c.tile).join(', ').replace(/, (\d+)$/, ' and $1');
+
+/** A nudge's first step: how many numbers the player could rule out, and what kind. */
+export function nudgeCountText(groups: readonly DeductionGroup[]): string {
+  const count = (matches: (clues: number) => boolean) =>
+    groups.filter((g) => matches(g.clues.length)).reduce((sum, g) => sum + g.tiles.length, 0);
+  const total = count(() => true);
+  if (total === 0)
+    return 'There is nothing more to rule out.';
+  const kinds = [
+    { count: count((clues) => clues === 0), from: 'from the color order' },
+    { count: count((clues) => clues === 1), from: 'from a single clue' },
+    { count: count((clues) => clues > 1), from: 'by combining clues' },
+  ].filter((kind) => kind.count > 0);
+  // Short enough for a small phone even with every kind.
+  return kinds.length === 1
+    ? `You can rule out ${plural(total, 'more number')} ${kinds.map((kind) => kind.from).join('')}.`
+    : `You can rule out ${total} more: ${kinds.map((kind) => `${kind.count} ${kind.from}`).join(', ')}.`;
+}
+
+/** A nudge's second step: which clues to look at. They are lit up on the stand. */
+export function nudgeWhereText(clues: readonly Clue[]): string {
+  if (clues.length === 0)
+    return 'Look at the order of your colors.';
+  return `Look at ${clueTiles(clues)}${clues.length > 1 ? ' together' : ''}.`;
+}
+
+/** A nudge's last step: why these numbers are out. They are outlined on the board. */
+export function nudgeAnswerText({ clues, tiles }: DeductionGroup): string {
+  const [only, ...rest] = tiles;
+  const what = only !== undefined && rest.length === 0 ? `${only}` : `the ${tiles.length} outlined numbers`;
+  const [clue, ...others] = clues;
+  if (!clue)
+    return `The order of your colors rules out ${what}.`;
+  return others.length === 0
+    ? `${clue.tile} rules out ${what}: ${clueText(clue)}.`
+    : `${clueTiles(clues)} together rule out ${what}.`;
 }
 
 /** One entry in the companion's log, in a sentence. */
