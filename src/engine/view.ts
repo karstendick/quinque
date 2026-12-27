@@ -1,6 +1,6 @@
 import type { GameState } from './game';
 import { must } from './must';
-import { color, playerIds } from './tiles';
+import { color, mapFive, playerIds } from './tiles';
 import type { PlayerId, PlayerView } from './types';
 
 /** Everything one player may know, and nothing else. */
@@ -12,13 +12,13 @@ export function viewFor(state: GameState, me: PlayerId): PlayerView {
     me,
     phase: state.phase,
     toAct: state.toAct,
-    myColors: hand.map(color),
+    myColors: mapFive(hand, color),
     others: playerIds(state.hands.length)
       .filter((id) => id !== me)
       .map((id) => ({ id, hand: must(state.hands[id]) })),
     clues: Object.fromEntries(state.clues.map((list, p) => [p, list])),
     pool: state.pool,
-    supplyCounts: state.supply.map((pile) => pile.length),
+    supplyCounts: mapFive(state.supply, (pile) => pile.length),
     eliminated: state.eliminated,
     wrongGuesses: state.wrongGuesses,
     myHand: showMine ? hand : null,
