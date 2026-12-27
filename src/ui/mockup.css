@@ -152,3 +152,23 @@ dialog .dent { background: var(--panel); }
 .pile-up .tile.behind { padding-top: calc(0.5 * var(--u)); }
 [data-stand='a'] .leaner.differs .sign { right: calc(-7 * var(--u)); top: calc(-8 * var(--u)); }
 [data-stand='a'] .front .more { top: calc(-17 * var(--u)); right: calc(-1 * var(--u)); }
+
+/* Third pass: a tile that doesn't match is turned a quarter turn, not tilted. */
+[data-stand='a'] .front { align-items: flex-end; gap: calc(1.5 * var(--u)); }
+[data-stand='a'] .front:not(:has(.matches)) { flex-direction: column; }
+[data-stand='a'] .leaner .tile { width: calc(19 * var(--u)); height: calc(26 * var(--u)); }
+[data-stand='a'] .leaner.differs { width: calc(26 * var(--u)); height: calc(19 * var(--u)); margin: 0; }
+[data-stand='a'] .leaner.differs .tile { position: absolute; left: calc(3.5 * var(--u)); top: calc(-3.5 * var(--u)); transform: rotate(90deg); transform-origin: center; }
+[data-stand='a'] .leaner.differs .sign { left: calc(-6 * var(--u)); right: auto; top: calc(-5 * var(--u)); }
+/* One narrow column, so your own numbers stay clear. Two matches stand side by side. */
+[data-stand='a'] .front:has(.differs) { flex-direction: column; gap: calc(1 * var(--u)); }
+[data-stand='a'] .front:has(.differs):has(.matches) { bottom: calc(2 * var(--u)); }
+[data-stand='a'] .front .matches { order: -1; }
+[data-stand='a'] .front:has(.differs) .matches { align-self: center; }
+[data-stand='a'] .front:has(.differs) .matches .tile { height: calc(25 * var(--u)); }
+[data-stand='a'] .leaner { display: block; line-height: 0; }
+[data-stand='a'] .stand.mock .slot.has-front:has(.differs) .slot-face { padding-right: calc(28 * var(--u)); }
+[data-stand='a'] .stand.mock .slot.has-front:has(.differs) .fit-text { font-size: calc(12.5 * var(--u)); }
+[data-stand='a'] .stand.mock .slot.has-front:has(.differs) .tile-number { font-size: inherit; }
+[data-stand='a'] .stand.mock .leaner .tile-number { font-size: calc(13 * var(--u)) !important; line-height: 1; }
+[data-stand='a'] .front .more { top: 0; right: auto; left: calc(-15 * var(--u)); }
