@@ -8,6 +8,7 @@ import { AssistChoice } from './SettingsForm';
 import { ColorMark } from './Tile';
 import type { Settings } from './settings';
 import { colorName, nameOf, possessive } from './text';
+import { useFocusOnChange } from './useFocus';
 
 const ME: PlayerId = 0;
 
@@ -29,6 +30,7 @@ export function TableSetupForm({
   onBack: () => void;
 }) {
   const [page, setPage] = useState(0);
+  useFocusOnChange(page);
   const [count, setCount] = useState(initial?.players.length ?? 3);
   const [others, setOthers] = useState<string[]>(() => {
     const names = initial?.players.slice(1) ?? [];

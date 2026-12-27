@@ -15,8 +15,12 @@ function startGame(first = 'You') {
   click(button('Start'));
 }
 
+const save = (settings: object) =>
+  localStorage.setItem('quinque.settings', JSON.stringify({ seenTutorial: true, ...settings }));
+
 beforeEach(() => {
   localStorage.clear();
+  save({});
   window.location.hash = '';
 });
 afterEach(() => {
@@ -121,7 +125,7 @@ describe('a solo game', () => {
 
   it('moves on by itself in Live pacing, and stops while declaring', () => {
     vi.useFakeTimers();
-    localStorage.setItem('quinque.settings', '{"pacing":"live","pauseSeconds":5}');
+    save({ pacing: 'live', pauseSeconds: 5 });
     startGame('Bot 1');
     const poolSize = () =>
       within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button').length;
@@ -145,8 +149,7 @@ describe('a solo game', () => {
 });
 
 describe('assist', () => {
-  const setLevel = (assist: number) =>
-    localStorage.setItem('quinque.settings', JSON.stringify({ assist }));
+  const setLevel = (assist: number) => save({ assist });
   const ruledOut = () => screen.queryAllByRole('button', { name: /ruled out/ }).length;
 
   it('marks nothing at Off and offers no help', () => {
@@ -239,5 +242,43 @@ describe('review', () => {
     expect(screen.queryByRole('button', { name: /Resume/ })).toBeNull();
     click(button('Review last game'));
     expect(screen.getByRole('heading', { name: 'Bot 1 won' })).toBeTruthy();
+  });
+});
+
+describe('tutorial', () => {
+  it('opens before the first game only', () => {
+    localStorage.clear();
+    startGame();
+    expect(screen.getByRole('dialog', { name: 'Find your five numbers' })).toBeTruthy();
+    for (let i = 0; i < 3; i++)
+      click(button('Next'));
+    click(button('Got it'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    cleanup();
+    startGame();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('keyboard', () => {
+  it('moves between numbers with the arrow keys', () => {
+    startGame();
+    button(/^1,/).focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(button(/^7,/));
+  });
+  it('keeps focus in the game when the focused button goes away', () => {
+    startGame('Bot 1');
+    // Continue twice hands the turn to the player eventually; focus must never fall to the body.
+    for (let i = 0; i < 3; i++) {
+      const next = screen.queryByRole('button', { name: 'Continue' });
+      if (!next)
+        break;
+      next.focus();
+      click(next);
+      expect(document.activeElement).not.toBe(document.body);
+    }
+    expect(button(/^Reveal red/)).toBeTruthy();
   });
 });

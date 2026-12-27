@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
 import { must } from '../engine/must';
 import { isPlaying, visibleTiles } from '../engine/rules';
@@ -33,6 +33,7 @@ import {
 } from './text';
 import { useAssist } from './useAssist';
 import { useAwake } from './useAwake';
+import { useFocusFallback } from './useFocus';
 import { useNotepad } from './useNotepad';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 import { useQuestionPick } from './useQuestionPick';
@@ -179,6 +180,9 @@ export function TableGame({
     return `${lead}${turnText(names, toAct)}. Tap the tile ${myTurn ? 'you' : 'they'} reveal.`;
   };
 
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  useFocusFallback(statusRef, session);
+
   const openCount = open?.kind === 'opponent' ? counts.get(open.id) : undefined;
   const history = (
     <ol className="log history">
@@ -286,7 +290,12 @@ export function TableGame({
       />
 
       <aside className="side">
-        <p className={`status ${error || trouble ? 'error' : ''}`} role="status" aria-live="polite">
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          className={`status ${error || trouble ? 'error' : ''}`}
+          role="status"
+        >
           {status()}
         </p>
         {!question && assist.fits && !trouble && (
@@ -346,7 +355,7 @@ export function TableGame({
                   <button
                     type="button"
                     className="primary"
-                    aria-label={`Add ${nameOf(names, unrecorded.player)}’s question`}
+                    aria-label={`Asked? Add ${nameOf(names, unrecorded.player)}’s question`}
                     onClick={() => setOpen({ kind: 'their-question', index: unrecorded.index })}
                   >
                     Asked?
@@ -362,7 +371,7 @@ export function TableGame({
               {revealing && (
                 <button
                   type="button"
-                  aria-label={entering ? 'Switch the board to notes' : 'Switch the board to entry'}
+                  aria-label={entering ? 'Notes: use the board as a notepad' : 'Enter tiles on the board'}
                   onClick={() => {
                     setWriting(null);
                     setNotesAt(entering ? events.length : -1);

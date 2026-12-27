@@ -12,6 +12,7 @@ import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { type SoloGame, useSoloGame } from './store';
 import { useTableGame } from './tableStore';
+import { useFocusOnChange } from './useFocus';
 
 type Screen =
   | 'start'
@@ -52,6 +53,7 @@ function SoloReview({
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('start');
+  useFocusOnChange(screen);
   const [settings, updateSettings] = useSettings();
   const solo = useSoloGame();
   const table = useTableGame();

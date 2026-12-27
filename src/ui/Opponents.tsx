@@ -3,7 +3,7 @@ import type { PlayerId, PlayerView } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
 import { TileFace } from './Tile';
-import { clueText, possessive } from './text';
+import { clueText, plural, possessive } from './text';
 
 /** Opponents clockwise from the player on the viewer's left. */
 export function opponentsOf(view: PlayerView) {
@@ -35,7 +35,7 @@ export function Opponents({
             key={id}
             type="button"
             className={`opponent ${turn ? 'turn' : ''} ${out ? 'out' : ''}`}
-            aria-label={`${names[id]}${turn ? ', their turn' : ''}${out ? ', out of the game' : ''}: ${hand.join(', ')}. ${clues} clues. Show details.`}
+            aria-label={`${names[id]}${turn ? ', their turn' : ''}${out ? ', out of the game' : ''}: ${hand.join(', ')}. ${plural(clues, 'clue')}. Show details.`}
             onClick={() => onOpen(id)}
           >
             <span className="opponent-name">

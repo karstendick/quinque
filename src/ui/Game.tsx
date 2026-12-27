@@ -12,6 +12,7 @@ import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
 import { SettingsForm } from './SettingsForm';
 import { Stand } from './Stand';
+import { Tutorial } from './Tutorial';
 import { TurnPrompt } from './TurnPrompt';
 import { type Answers, writeNumber } from './notes';
 import type { Settings } from './settings';
@@ -28,13 +29,14 @@ import {
   turnText,
 } from './text';
 import { useAssist } from './useAssist';
+import { useFocusFallback } from './useFocus';
 import { useNotepad } from './useNotepad';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 import { useQuestionPick } from './useQuestionPick';
 
 type Open =
   | { kind: 'opponent'; id: PlayerId }
-  | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' }
+  | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' | 'tutorial' }
   | null;
 
 const FINISH_MS = 500;
@@ -55,7 +57,7 @@ export function Game({
   onReview: () => void;
 }) {
   const { view, names, log, notes } = game;
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open>(settings.seenTutorial ? null : { kind: 'tutorial' });
   const [draft, setDraft] = useState<Answers | null>(null); // while declaring
   const [error, setError] = useState<string | null>(null);
   const [hintAt, setHintAt] = useState(-1); // log length when a hint was last opened
@@ -93,7 +95,7 @@ export function Game({
 
   // Live pacing: move on by itself after a pause, the same length whatever the bots know.
   const live = settings.pacing === 'live' && playing && game.windowOpen;
-  const clock = live && !draft && !upright;
+  const clock = live && !draft && !upright && open?.kind !== 'tutorial';
   const { step } = game;
   const latestStep = useRef(step);
   useEffect(() => {
@@ -139,6 +141,9 @@ export function Game({
     } else
       notepad.tap(n);
   };
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  useFocusFallback(statusRef, game);
+
   const answers = view.myHand ?? draft ?? notes.answers;
   const status = (): string => {
     const { winner, toAct } = view;
@@ -247,7 +252,12 @@ export function Game({
       />
 
       <aside className="side">
-        <p className={`status ${error ? 'error' : ''}`} role={error ? 'alert' : undefined}>
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          className={`status ${error ? 'error' : ''}`}
+          role={error ? 'alert' : undefined}
+        >
           {status()}
         </p>
         {assist.fits && !question && !draft && (
@@ -382,6 +392,15 @@ export function Game({
           }}
         />
       )}
+      {open?.kind === 'tutorial' && (
+        <Tutorial
+          onClose={() => {
+            setOpen(null);
+            if (!settings.seenTutorial)
+              onSettings({ seenTutorial: true });
+          }}
+        />
+      )}
       {open?.kind === 'log' && (
         <Dialog title="Log" onClose={() => setOpen(null)}>
           {log.length === 0 && <p>Nothing has happened yet.</p>}
@@ -412,6 +431,9 @@ export function Game({
                   Check my notes
                 </button>
               )}
+              <button type="button" onClick={() => setOpen({ kind: 'tutorial' })}>
+                How to play
+              </button>
               <button type="button" onClick={() => setOpen({ kind: 'log' })}>
                 Log
               </button>

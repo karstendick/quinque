@@ -8,6 +8,7 @@ export interface Settings {
   readonly pauseSeconds: number;
   readonly assist: Assist;
   readonly alwaysHint: boolean;
+  readonly seenTutorial: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pauseSeconds: 5,
   assist: 1,
   alwaysHint: false,
+  seenTutorial: false,
 };
 export const PAUSE_RANGE = { min: 2, max: 20 } as const;
 
@@ -31,6 +33,7 @@ export function parseSettings(raw: unknown): Settings {
         : DEFAULT_SETTINGS.pauseSeconds,
     assist: ([0, 1, 2, 3] as const).find((a) => a === r.assist) ?? DEFAULT_SETTINGS.assist,
     alwaysHint: r.alwaysHint === true,
+    seenTutorial: r.seenTutorial === true,
   };
 }
 

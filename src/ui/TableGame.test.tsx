@@ -76,7 +76,7 @@ describe('a table game', () => {
     expect(screen.getByText('761 hands left')).toBeTruthy();
     click(poolTile(37));
     expect(screen.getByText(/Raj’s turn/)).toBeTruthy();
-    click(button('Add Emma’s question'));
+    click(button('Asked? Add Emma’s question'));
     click(button(/^Categorize/));
     expect(screen.getByText('Emma categorized 37: 4 numbers are lower than 37.')).toBeTruthy();
     click(button('Undo'));
