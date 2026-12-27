@@ -2,12 +2,11 @@ import { useState } from 'react';
 import type { Level } from '../engine/bots';
 import { PLAYER_COUNTS, playerIds } from '../engine/tiles';
 import type { PlayerCount, PlayerId } from '../engine/types';
-import { must } from '../engine/must';
 import { Choice } from './Choice';
 import { SettingsForm } from './SettingsForm';
 import type { Settings } from './settings';
 import { type SoloConfig, randomSeed } from './store';
-import { LEVEL_NAMES, plural, soloNames } from './text';
+import { LEVEL_NAMES, plural, soloName } from './text';
 
 const LEVEL_OPTIONS = (['easy', 'medium', 'hard'] as const).map((value) => ({
   value,
@@ -46,7 +45,6 @@ export function Setup({
   ]);
   const [first, setFirst] = useState<PlayerId | 'random' | null>(null);
   const [seed, setSeed] = useState(defaults.seed);
-  const names = soloNames(players);
 
   return (
     <main className="page">
@@ -97,7 +95,7 @@ export function Setup({
           value={first}
           onChange={setFirst}
           options={[
-            ...playerIds(players).map((p) => ({ value: p, label: must(names[p]) })),
+            ...playerIds(players).map((p) => ({ value: p, label: soloName(p) })),
             { value: 'random' as const, label: 'Random' },
           ]}
         />

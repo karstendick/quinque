@@ -1,4 +1,4 @@
-import { color } from '../engine/tiles';
+import { color, mapFive } from '../engine/tiles';
 import type { PlayerId, PlayerView } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
@@ -77,7 +77,7 @@ export function OpponentDialog({
   const guess = view.wrongGuesses.find((g) => g.player === id);
   return (
     <Dialog title={`${possessive(name)} stand`} onClose={onClose}>
-      <Stand colors={hand.map(color)} numbers={hand} clues={clues} known />
+      <Stand colors={mapFive(hand, color)} numbers={hand} clues={clues} known />
       {guess && <p>Guessed {guess.numbers.join(', ')}, which was wrong.</p>}
       {children}
       {clues.length === 0 ? (

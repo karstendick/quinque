@@ -1,11 +1,10 @@
-import { must } from '../engine/must';
 import { SLOTS } from '../engine/tiles';
-import type { Clue, Color, Notch, Slot, Tile } from '../engine/types';
+import type { Clue, Color, Five, Notch, Slot, Tile } from '../engine/types';
 import { Pips, TileFace } from './Tile';
 import { clueText, colorName } from './text';
 
 export interface StandProps {
-  colors: readonly Color[];
+  colors: Five<Color>;
   numbers: readonly (Tile | null)[];
   clues: readonly Clue[];
   /** Numbers that still fit each slot, shown while a slot is empty. */
@@ -57,7 +56,7 @@ export function Stand(p: StandProps) {
     );
   };
   const slot = (s: Slot) => {
-    const c = must(p.colors[s]);
+    const c = p.colors[s];
     const number = p.numbers[s] ?? null;
     const clues = p.clues.filter((k) => k.kind === 'compare' && k.slot === s);
     const what = number === null ? 'no number written' : `${p.known ? '' : 'you wrote '}${number}`;
