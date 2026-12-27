@@ -1,11 +1,16 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { SETTINGS_KEY } from './src/ui/storage.ts';
 
 export default defineConfig({
   base: './', // works from any path on any static host
   plugins: [
     react(),
+    {
+      name: 'settings-key',
+      transformIndexHtml: (html) => html.replace('%SETTINGS_KEY%', SETTINGS_KEY),
+    },
     // Precaches the whole app, so it works offline after the first load.
     VitePWA({
       registerType: 'autoUpdate',

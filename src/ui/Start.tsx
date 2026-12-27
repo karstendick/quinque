@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { COLORS } from '../engine/tiles';
 import { Pips } from './Tile';
 import { Tutorial } from './Tutorial';
+import { AppearanceChoice } from './SettingsForm';
+import type { Settings } from './settings';
 import type { SavedSummary } from './store';
 import { plural } from './text';
 
 export function Start({
+  settings,
+  onSettings,
   summary,
   discarded,
   tablePlayers,
@@ -17,6 +21,8 @@ export function Start({
   onReview,
   onReviewTable,
 }: {
+  settings: Settings;
+  onSettings: (change: Partial<Settings>) => void;
   summary: SavedSummary | null;
   discarded: boolean;
   badLink: boolean;
@@ -89,6 +95,7 @@ export function Start({
           How to play
         </button>
       </div>
+      <AppearanceChoice settings={settings} onChange={onSettings} />
       {rules && <Tutorial onClose={() => setRules(false)} />}
     </main>
   );
