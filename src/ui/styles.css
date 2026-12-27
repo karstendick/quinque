@@ -639,17 +639,26 @@ dialog::backdrop {
 .turn h3 span {
   font-weight: 400;
 }
-.turn dl {
+.turn dl,
+.comparison {
   display: grid;
   grid-template-columns: 5.5rem 1fr;
   gap: 4px 8px;
   margin: 0;
 }
-.turn dt {
+.turn dt,
+.comparison dt {
   color: var(--muted);
 }
-.turn dd {
+.turn dd,
+.comparison dd {
   margin: 0;
+}
+.turn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 .turn .tile {
   padding: 2px 6px;

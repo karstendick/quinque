@@ -9,6 +9,7 @@ import { DeclareAdvice } from './DeclareAdvice';
 import { Dialog } from './Dialog';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
+import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { SettingsForm } from './SettingsForm';
@@ -20,7 +21,6 @@ import type { Settings } from './settings';
 import type { SoloGame } from './store';
 import {
   bitsText,
-  clueText,
   colorName,
   nameOf,
   ordinal,
@@ -382,16 +382,7 @@ export function Game({
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === 'clues' && (
-        <Dialog title="Your clues" onClose={() => setOpen(null)}>
-          {(view.clues[view.me] ?? []).length === 0 && <p>No clues yet.</p>}
-          <ol className="clue-list">
-            {(view.clues[view.me] ?? []).map((c) => (
-              <li key={c.tile}>{clueText(c)}</li>
-            ))}
-          </ol>
-        </Dialog>
-      )}
+      {open?.kind === 'clues' && <OwnCluesDialog view={view} onClose={() => setOpen(null)} />}
       {open?.kind === 'hint' && (
         <HintDialog
           assist={assist}

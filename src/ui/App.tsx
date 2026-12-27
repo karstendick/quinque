@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CopyDealLink } from './CopyDealLink';
+import { useEffect, useState } from 'react';
 import { Game } from './Game';
-import { ReviewScreen } from './ReviewScreen';
 import { Setup, type SetupDefaults } from './Setup';
+import { SoloReview } from './SoloReview';
 import { TableGame } from './TableGame';
 import { TableReview } from './TableReview';
 import { TableSetupForm } from './TableSetupForm';
@@ -10,7 +9,7 @@ import { Start } from './Start';
 import type { Level } from '../engine/bots';
 import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
-import { type SoloGame, useSoloGame } from './store';
+import { useSoloGame } from './store';
 import { useTableGame } from './tableStore';
 import { useFocusOnChange } from './useFocus';
 
@@ -23,33 +22,6 @@ type Screen =
   | 'table-setup'
   | 'table-edit'
   | 'table-review';
-
-function SoloReview({
-  game,
-  onBack,
-  onAgain,
-}: {
-  game: SoloGame;
-  onBack: () => void;
-  onAgain: () => void;
-}) {
-  const review = useMemo(() => game.review(), [game]);
-  const { winner, me } = game.view;
-  const result =
-    winner === null ? 'You are out' : winner === me ? 'You won' : `${game.names[winner]} won`;
-  return (
-    <ReviewScreen
-      review={review}
-      names={game.names}
-      result={result}
-      maxAssist={game.maxAssist}
-      onBack={onBack}
-      onAgain={onAgain}
-    >
-      <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
-    </ReviewScreen>
-  );
-}
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('start');
@@ -99,7 +71,12 @@ export function App() {
   }
   if (screen === 'review' && solo.game) {
     return (
-      <SoloReview game={solo.game} onBack={() => setScreen('game')} onAgain={() => setUp(null)} />
+      <SoloReview
+        game={solo.game}
+        store={solo}
+        onBack={() => setScreen('game')}
+        onAgain={() => setUp(null)}
+      />
     );
   }
   if (screen === 'table-review' && table.session) {

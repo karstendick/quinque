@@ -172,6 +172,20 @@ describe('a table game', () => {
 });
 
 describe('table review', () => {
+  it('shows the best choices at once, with nothing to try again', () => {
+    open([
+      { type: 'reveal', player: 1, tile: 30 },
+      { type: 'theirQuestion', player: 1, tile: 21, question: null },
+      { type: 'reveal', player: 2, tile: 40 },
+      { type: 'theirQuestion', player: 2, tile: 40, question: null },
+      { type: 'reveal', player: 0, tile: 44 },
+      { type: 'myClue', clue: { kind: 'compare', tile: 44, slot: 0, same: false } },
+      { type: 'declare', player: 1, correct: true, numbers: null, trusted: false },
+    ]);
+    expect(screen.getByText(/Best was same dots|Best was sort/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /again, round|Show best/ })).toBeNull();
+    expect(screen.queryByText(/best choices are hidden/)).toBeNull();
+  });
   it('gives exact opponent counts once the user enters their numbers', () => {
     open([
       { type: 'reveal', player: 1, tile: 30 },

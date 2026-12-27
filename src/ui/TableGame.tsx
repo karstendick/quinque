@@ -12,6 +12,7 @@ import { Dialog } from './Dialog';
 import { AnswerDialog, DeclareDialog, EditEventDialog, TheirQuestionDialog } from './EventForm';
 import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
+import { OwnCluesDialog } from './OwnCluesDialog';
 import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { AssistChoice } from './SettingsForm';
@@ -22,7 +23,6 @@ import type { Settings } from './settings';
 import type { TableAction, TableGameStore, TableSession } from './tableStore';
 import {
   bitsText,
-  clueText,
   colorName,
   eventText,
   nameOf,
@@ -443,16 +443,7 @@ export function TableGame({
           )}
         </OpponentDialog>
       )}
-      {open?.kind === 'clues' && (
-        <Dialog title="Your clues" onClose={() => setOpen(null)}>
-          {(view.clues[me] ?? []).length === 0 && <p>No clues yet.</p>}
-          <ol className="clue-list">
-            {(view.clues[me] ?? []).map((c) => (
-              <li key={c.tile}>{clueText(c)}</li>
-            ))}
-          </ol>
-        </Dialog>
-      )}
+      {open?.kind === 'clues' && <OwnCluesDialog view={view} onClose={() => setOpen(null)} />}
       {open?.kind === 'hint' && (
         <HintDialog
           assist={assist}
