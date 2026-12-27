@@ -1,6 +1,7 @@
 import { uniformInt } from 'pure-rand/distribution/uniformInt';
 import { mersenne } from 'pure-rand/generator/mersenne';
 import type { RandomGenerator } from 'pure-rand/types/RandomGenerator';
+import { must } from './must';
 
 /** A seeded generator. Drawing from it changes it. */
 export type Rng = RandomGenerator;
@@ -23,14 +24,14 @@ export const randomInt = (rng: Rng, below: number): number => uniformInt(rng, 0,
 
 export function pick<T>(rng: Rng, items: readonly T[]): T {
   if (items.length === 0) throw new Error('Cannot pick from an empty list');
-  return items[randomInt(rng, items.length)] as T;
+  return must(items[randomInt(rng, items.length)]);
 }
 
 export function shuffle<T>(rng: Rng, items: readonly T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = randomInt(rng, i + 1);
-    [out[i], out[j]] = [out[j] as T, out[i] as T];
+    [out[i], out[j]] = [must(out[j]), must(out[i])];
   }
   return out;
 }
