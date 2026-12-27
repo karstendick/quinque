@@ -8,7 +8,17 @@ import {
   runTable,
 } from '../engine/table';
 import type { Hand, PlayerId } from '../engine/types';
+import { playerIds } from '../engine/tiles';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
+import {
+  parseColor,
+  parseHand,
+  parseList,
+  parsePlayer,
+  parseRecord,
+  parseTableEvent,
+  parseTile,
+} from './parse';
 import { readJson, removeKey, writeJson } from './storage';
 
 /** The companion's log, kept apart from solo games. It holds only what the user entered. */
@@ -57,9 +67,10 @@ export function tableReducer(s: TableSession | null, a: TableAction): TableSessi
     case 'remove':
       return changed({ events: s.events.filter((_, i) => i !== a.index) });
     case 'undo': {
-      const last = s.past?.[s.past.length - 1];
+      const past = s.past ?? [];
+      const last = past.at(-1);
       return last
-        ? { ...s, ...last, past: s.past!.slice(0, -1) }
+        ? { ...s, ...last, past: past.slice(0, -1) }
         : { ...s, events: s.events.slice(0, -1) }; // after a reload
     }
     case 'setup':
@@ -84,21 +95,46 @@ export const toTableSave = ({ setup, events, notes, maxAssist, myNumbers }: Tabl
   ...(myNumbers ? { myNumbers } : {}),
 });
 
+function parseName(x: unknown): string {
+  if (typeof x !== 'string') throw new Error('Expected a name');
+  return x;
+}
+
+function parseSetup(x: unknown): TableSetup {
+  const s = parseRecord(x);
+  const players = parseList(s.players).map(parseName);
+  const me = parsePlayer(s.me);
+  const hands = parseRecord(s.hands);
+  const setup: TableSetup = {
+    players,
+    me,
+    first: parsePlayer(s.first),
+    myColors: parseList(s.myColors).map(parseColor),
+    hands: Object.fromEntries(
+      playerIds(players.length)
+        .filter((p) => p !== me)
+        .map((p) => [p, parseHand(hands[p])]),
+    ),
+    pool: parseList(s.pool).map(parseTile),
+  };
+  if (checkSetup(setup) !== null) throw new Error('Unreadable setup');
+  return setup;
+}
+
 /** Reads a save. Throws unless it is a table game this version understands. */
 export function parseTableSave(raw: unknown): TableSession {
-  const r = raw as TableSession & { version: number };
-  if (typeof raw !== 'object' || raw === null || r.version !== SAVE_VERSION) {
-    throw new Error('Unknown save version');
-  }
-  if (checkSetup(r.setup) !== null || !Array.isArray(r.events)) throw new Error('Unreadable save');
-  // An error in the log is fine: the user may have stopped halfway through a correction.
-  runTable(r.setup, r.events);
+  const r = parseRecord(raw);
+  if (r.version !== SAVE_VERSION) throw new Error('Unknown save version');
+  const setup = parseSetup(r.setup);
+  // Events that clash are fine: the user may have stopped halfway through a correction.
+  const events = parseList(r.events).map(parseTableEvent);
+  const myNumbers = r.myNumbers === undefined ? null : parseHand(r.myNumbers);
   return {
-    setup: r.setup,
-    events: r.events,
+    setup,
+    events,
     notes: parseNotes(r.notes),
     maxAssist: Number(r.maxAssist) || 0,
-    ...(r.myNumbers && fitsTable(r.setup, r.events, r.myNumbers) ? { myNumbers: r.myNumbers } : {}),
+    ...(myNumbers && fitsTable(setup, events, myNumbers) ? { myNumbers } : {}),
   };
 }
 

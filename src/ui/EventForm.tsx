@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import type { TableEvent } from '../engine/table';
-import { notchOf, dots, toHand } from '../engine/tiles';
+import { NOTCHES, SLOTS, notchOf, dots, playerIds, toHand } from '../engine/tiles';
 import type { Clue, Hand, Notch, PlayerId, PlayerView, Question, Slot, Tile } from '../engine/types';
 import { Board } from './Board';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
 import { NumberPicker } from './NumberPicker';
-import { plural, possessive } from './text';
+import { nameOf, plural, possessive } from './text';
 
-const SLOT_OPTIONS = ([0, 1, 2, 3, 4] as const).map((s) => ({ value: s, label: `Tile ${s + 1}` }));
-const NOTCH_OPTIONS = ([0, 1, 2, 3, 4, 5] as const).map((n) => ({ value: n, label: `${n} lower` }));
+const SLOT_OPTIONS = SLOTS.map((s) => ({ value: s, label: `Tile ${s + 1}` }));
+const NOTCH_OPTIONS = NOTCHES.map((n) => ({ value: n, label: `${n} lower` }));
 const SAME_OPTIONS = [
   { value: 'same', label: 'Same dots' },
   { value: 'different', label: 'Different dots' },
@@ -91,14 +91,14 @@ export function TheirQuestionDialog({
           Categorize
           <small>Answer: {notchOf(hand, tile)} lower</small>
         </button>
-        {hand.map((n, s) => (
+        {SLOTS.map((slot) => (
           <button
-            key={n}
+            key={slot}
             type="button"
-            onClick={() => onPick({ kind: 'compare', tile, slot: s as Slot })}
+            onClick={() => onPick({ kind: 'compare', tile, slot })}
           >
-            Compare with {n}
-            <small>Answer: {dots(n) === dots(tile) ? 'same' : 'different'}</small>
+            Compare with {hand[slot]}
+            <small>Answer: {dots(hand[slot]) === dots(tile) ? 'same' : 'different'}</small>
           </button>
         ))}
         <button type="button" onClick={() => onPick(null)}>
@@ -138,8 +138,13 @@ export function DeclareDialog({
   const [trusted, setTrusted] = useState<boolean | null>(initial?.numbers ? initial.trusted : null);
   const named = withNumbers && numbers.length === 5 ? toHand(numbers) : null;
   const askTrust = correct === false && named !== null && player !== null && player !== me;
-  const ready =
-    player !== null && correct !== null && (!withNumbers || named) && (!askTrust || trusted !== null);
+  const trust = askTrust ? trusted : player === me;
+
+  const build = (): Declare | null =>
+    player === null || correct === null || trust === null || (withNumbers && !named)
+      ? null
+      : { type: 'declare', player, correct, numbers: named, trusted: trust };
+  const next = build();
 
   return (
     <Dialog
@@ -149,16 +154,8 @@ export function DeclareDialog({
         <button
           type="button"
           className="primary"
-          disabled={!ready}
-          onClick={() =>
-            onSave({
-              type: 'declare',
-              player: player!,
-              correct: correct!,
-              numbers: named,
-              trusted: askTrust ? trusted! : player === me,
-            })
-          }
+          disabled={!next}
+          onClick={() => next && onSave(next)}
         >
           Save
         </button>
@@ -168,7 +165,7 @@ export function DeclareDialog({
         legend="Who?"
         value={player}
         onChange={setPlayer}
-        options={active.map((p) => ({ value: p, label: names[p]! }))}
+        options={active.map((p) => ({ value: p, label: nameOf(names, p) }))}
       />
       {player === me && correct === null && advice?.(named)}
       <Choice
@@ -196,7 +193,7 @@ export function DeclareDialog({
           onChange={setNumbers}
         />
       )}
-      {askTrust && <Trust name={names[player]!} value={trusted} onChange={setTrusted} />}
+      {askTrust && <Trust name={nameOf(names, player)} value={trusted} onChange={setTrusted} />}
     </Dialog>
   );
 }
@@ -242,7 +239,7 @@ export function EditEventDialog({
   const clue = event.type === 'myClue' ? event.clue : null;
   const asked: Question | Clue | null = clue ?? (event.type === 'theirQuestion' ? event.question : null);
   const [player, setPlayer] = useState<PlayerId>(event.type === 'myClue' ? before.me : event.player);
-  const [tile, setTile] = useState<Tile>(clue ? clue.tile : (event as { tile: Tile }).tile);
+  const [tile, setTile] = useState<Tile>(event.type === 'myClue' ? event.clue.tile : event.tile);
   const [kind, setKind] = useState<Clue['kind']>(asked?.kind ?? 'unknown');
   const [slot, setSlot] = useState<Slot | null>(asked?.kind === 'compare' ? asked.slot : null);
   const [notch, setNotch] = useState<Notch | null>(clue?.kind === 'categorize' ? clue.notch : null);
@@ -273,7 +270,7 @@ export function EditEventDialog({
       ? 'Correct a reveal'
       : event.type === 'myClue'
         ? 'Correct your question'
-        : `Correct ${possessive(names[event.player]!)} question`;
+        : `Correct ${possessive(nameOf(names, event.player))} question`;
 
   return (
     <Dialog
@@ -295,7 +292,7 @@ export function EditEventDialog({
           legend="Who revealed it?"
           value={player}
           onChange={setPlayer}
-          options={names.map((label, p) => ({ value: p as PlayerId, label }))}
+          options={playerIds(names.length).map((p) => ({ value: p, label: nameOf(names, p) }))}
         />
       )}
       {event.type !== 'reveal' && (

@@ -112,6 +112,15 @@ describe('saving', () => {
       { ...good, seed: good.seed + 1, actions: [...good.actions, ...good.actions] },
       { ...good, notes: { crossed: 1 } },
       { ...good, config: { ...good.config, levels: ['genius', 'easy'] } },
+      { ...good, config: { ...good.config, levels: ['easy'] } },
+      { ...good, config: { ...good.config, players: 5 } },
+      { ...good, config: { ...good.config, first: 3 } },
+      { ...good, config: null },
+      { ...good, actions: 'none' },
+      { ...good, actions: [{ type: 'skip', player: 0 }] },
+      { ...good, actions: [{ type: 'reveal', player: 0, color: 9 }] },
+      { ...good, actions: [{ type: 'declare', player: 0, numbers: [5, 4, 3, 2, 1] }] },
+      { ...good, notes: undefined },
     ]) {
       expect(() => fromSave(bad)).toThrow();
     }

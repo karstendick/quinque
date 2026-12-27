@@ -1,4 +1,6 @@
 import { Choice } from './Choice';
+import { ASSIST } from '../engine/coach';
+import { must } from '../engine/must';
 import { ASSIST_HINTS, ASSIST_NAMES } from './text';
 import { PAUSE_RANGE, type Settings } from './settings';
 
@@ -15,7 +17,7 @@ export function AssistChoice({
         legend="Assist"
         value={settings.assist}
         onChange={(assist) => onChange({ assist })}
-        options={([0, 1, 2, 3] as const).map((value) => ({ value, label: ASSIST_NAMES[value]! }))}
+        options={Object.values(ASSIST).map((value) => ({ value, label: must(ASSIST_NAMES[value]) }))}
         hint={ASSIST_HINTS[settings.assist]!}
       />
       {settings.assist === 3 && (

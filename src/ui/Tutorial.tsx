@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { must } from '../engine/must';
 import type { Clue, Color } from '../engine/types';
 import { Dialog } from './Dialog';
 import { Stand } from './Stand';
@@ -79,7 +80,7 @@ const PAGES: readonly { title: string; body: ReactNode }[] = [
 /** The rules in four short pages. Shown before the first game, and from the menus. */
 export function Tutorial({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0);
-  const { title, body } = PAGES[page]!;
+  const { title, body } = must(PAGES[page]);
   const last = page === PAGES.length - 1;
   return (
     <Dialog

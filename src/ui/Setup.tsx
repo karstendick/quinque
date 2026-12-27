@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Level } from '../engine/bots';
-import type { PlayerId } from '../engine/types';
+import { PLAYER_COUNTS, playerIds } from '../engine/tiles';
+import type { PlayerCount, PlayerId } from '../engine/types';
+import { must } from '../engine/must';
 import { Choice } from './Choice';
 import { SettingsForm } from './SettingsForm';
 import type { Settings } from './settings';
@@ -34,14 +36,17 @@ export function Setup({
   onStart: (seed: number, config: SoloConfig) => void;
   onBack: () => void;
 }) {
-  const [bots, setBots] = useState(defaults.levels.length);
+  const [players, setPlayers] = useState<PlayerCount>(
+    PLAYER_COUNTS.find((n) => n === defaults.levels.length + 1) ?? 2,
+  );
+  const bots = players - 1;
   const [levels, setLevels] = useState<readonly Level[]>([
     ...defaults.levels,
     ...Array<Level>(3 - defaults.levels.length).fill(defaults.levels[0] ?? 'medium'),
   ]);
   const [first, setFirst] = useState<PlayerId | 'random' | null>(null);
   const [seed, setSeed] = useState(defaults.seed);
-  const names = soloNames(bots + 1);
+  const names = soloNames(players);
 
   return (
     <main className="page">
@@ -51,7 +56,7 @@ export function Setup({
           e.preventDefault();
           if (first === null) return;
           onStart(seed ?? randomSeed(), {
-            players: (bots + 1) as 2 | 3 | 4,
+            players,
             first,
             levels: levels.slice(0, bots),
           });
@@ -70,12 +75,12 @@ export function Setup({
         ) : (
           <Choice
             legend="Bots"
-            value={bots}
+            value={players}
             onChange={(n) => {
-              setBots(n);
-              if (typeof first === 'number' && first > n) setFirst(null);
+              setPlayers(n);
+              if (typeof first === 'number' && first >= n) setFirst(null);
             }}
-            options={[1, 2, 3].map((n) => ({ value: n, label: String(n) }))}
+            options={PLAYER_COUNTS.map((n) => ({ value: n, label: String(n - 1) }))}
           />
         )}
         {levels.slice(0, bots).map((level, i) => (
@@ -92,7 +97,7 @@ export function Setup({
           value={first}
           onChange={setFirst}
           options={[
-            ...names.map((label, p) => ({ value: p as PlayerId, label })),
+            ...playerIds(players).map((p) => ({ value: p, label: must(names[p]) })),
             { value: 'random' as const, label: 'Random' },
           ]}
         />

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ASSIST, sameQuestion } from '../engine/coach';
+import { must } from '../engine/must';
 import { isPlaying, visibleTiles } from '../engine/rules';
-import { type TableEvent, opponentCandidates, runTable, suspects } from '../engine/table';
-import { color } from '../engine/tiles';
+import { type TableEvent, type TableRun, opponentCandidates, runTable, suspects } from '../engine/table';
+import { color, playerIds } from '../engine/tiles';
 import type { PlayerId, PlayerView } from '../engine/types';
 import { Board } from './Board';
 import { Choice } from './Choice';
@@ -23,6 +24,7 @@ import {
   clueText,
   colorName,
   eventText,
+  nameOf,
   ordinal,
   plural,
   questionText,
@@ -45,6 +47,7 @@ type Open =
 /** Follows a physical game: the user enters what happens, and the app reasons from their seat. */
 export function TableGame({
   session,
+  run,
   store,
   settings,
   onSettings,
@@ -54,6 +57,7 @@ export function TableGame({
   onEditSetup,
 }: {
   session: TableSession;
+  run: TableRun;
   store: TableGameStore;
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
@@ -65,7 +69,6 @@ export function TableGame({
   const { setup, events, notes } = session;
   const { dispatch, turn } = store;
   const names = setup.players;
-  const run = store.run!;
   const { error } = run;
   const view = useMemo(
     (): PlayerView =>
@@ -82,6 +85,7 @@ export function TableGame({
   useAwake();
 
   const assist = useAssist(view, settings.assist);
+  const { onlyHand } = assist;
   useEffect(() => {
     dispatch({ type: 'assist', level: settings.assist });
   }, [dispatch, settings.assist]);
@@ -105,12 +109,15 @@ export function TableGame({
   const asking = live && view.phase === 'ask';
   const pick = useQuestionPick(view, asking && myTurn);
   const { tile, question } = pick;
-  const actor = view.toAct === null ? '' : names[view.toAct]!;
-  const active = names.map((_, p) => p as PlayerId).filter((p) => !view.eliminated.includes(p));
+  const { toAct, winner } = view;
+  const actor = toAct === null ? '' : nameOf(names, toAct);
+  const active = playerIds(names.length).filter((p) => !view.eliminated.includes(p));
 
   const lastEvent = events[events.length - 1];
   const unrecorded =
-    live && lastEvent?.type === 'theirQuestion' && !lastEvent.question ? events.length - 1 : null;
+    live && lastEvent?.type === 'theirQuestion' && !lastEvent.question
+      ? { index: events.length - 1, player: lastEvent.player }
+      : null;
   const coaching = settings.assist === ASSIST.coach && playing && !trouble;
   const hinting = coaching && (settings.alwaysHint || hintAt === events.length);
   const rated = question && assist.questions.find((q) => sameQuestion(q.question, question));
@@ -125,7 +132,7 @@ export function TableGame({
     }
     return out;
   }, [showCounts, view]);
-  const solved = [...counts].filter(([, n]) => n === 1).map(([p]) => names[p]!);
+  const solved = [...counts].filter(([, n]) => n === 1).map(([p]) => nameOf(names, p));
 
   const add = (event: TableEvent) => {
     pick.clear();
@@ -138,7 +145,8 @@ export function TableGame({
 
   const status = (): string => {
     if (error) return `Entry ${error.index + 1} cannot be right. ${error.message}`;
-    if (over) return view.winner === me ? 'You win!' : `${names[view.winner!]} wins.`;
+    if (winner !== null) return winner === me ? 'You win!' : `${nameOf(names, winner)} wins.`;
+    if (toAct === null) return '';
     if (question) {
       return rated
         ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
@@ -155,14 +163,15 @@ export function TableGame({
       return lead + (top ? `Try: ${questionText(top.question).toLowerCase()}.` : 'Pick a pool tile.');
     }
     const best = hinting && myTurn ? assist.reveals[0] : undefined;
-    if (!entering) return `${lead}${turnText(names, view.toAct!)}. Tap to cross out.`;
+    if (!entering) return `${lead}${turnText(names, toAct)}. Tap to cross out.`;
     if (best) return `${lead}Try revealing ${colorName(best.color)}, then tap the tile.`;
-    return `${lead}${turnText(names, view.toAct!)}. Tap the tile ${myTurn ? 'you' : 'they'} reveal.`;
+    return `${lead}${turnText(names, toAct)}. Tap the tile ${myTurn ? 'you' : 'they'} reveal.`;
   };
 
   const statusRef = useRef<HTMLParagraphElement>(null);
   useFocusFallback(statusRef, session);
 
+  const openCount = open?.kind === 'opponent' ? counts.get(open.id) : undefined;
   const history = (
     <ol className="log history">
       {events.map((e, i) => (
@@ -203,20 +212,24 @@ export function TableGame({
       <Opponents
         view={view}
         names={names}
-        badge={(id) => (counts.has(id) ? `≤ ${plural(counts.get(id)!, 'hand')}` : null)}
+        badge={(id) => {
+          const count = counts.get(id);
+          return count === undefined ? null : `≤ ${plural(count, 'hand')}`;
+        }}
         onOpen={(id) => setOpen({ kind: 'opponent', id })}
       />
       <PoolRow
         view={view}
         selected={tile}
-        newest={asking ? view.pool[view.pool.length - 1]! : null}
+        newest={asking ? (view.pool.at(-1) ?? null) : null}
         canPick={asking}
         canReveal={false}
         bestColor={hinting && revealing && myTurn ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
           if (myTurn) pick.pickTile(n);
-          else add({ type: 'theirQuestion', player: view.toAct!, tile: n, question: null });
+          else if (toAct !== null)
+            add({ type: 'theirQuestion', player: toAct, tile: n, question: null });
         }}
         onReveal={() => {}}
       >
@@ -252,9 +265,10 @@ export function TableGame({
           disabled:
             entering && (seen.has(n) || (view.supplyCounts[color(n)] ?? 0) <= 0),
         })}
-        onTap={(n) =>
-          entering ? add({ type: 'reveal', player: view.toAct!, tile: n }) : notepad.tap(n)
-        }
+        onTap={(n) => {
+          if (!entering) notepad.tap(n);
+          else if (toAct !== null) add({ type: 'reveal', player: toAct, tile: n });
+        }}
       />
 
       <aside className="side">
@@ -299,12 +313,12 @@ export function TableGame({
           !question &&
           !trouble && (
             <div className="side-row">
-              {coaching && assist.onlyHand &&
-              !assist.onlyHand.every((n, i) => n === notes.answers[i]) ? (
+              {coaching && onlyHand &&
+              !onlyHand.every((n, i) => n === notes.answers[i]) ? (
                 <button
                   type="button"
                   onClick={() =>
-                    dispatch({ type: 'notes', notes: { ...notes, answers: assist.onlyHand! } })
+                    dispatch({ type: 'notes', notes: { ...notes, answers: onlyHand } })
                   }
                 >
                   Fill in
@@ -323,8 +337,8 @@ export function TableGame({
                 <button
                   type="button"
                   className="primary"
-                  aria-label={`Asked? Add ${names[(lastEvent as { player: PlayerId }).player]}’s question`}
-                  onClick={() => setOpen({ kind: 'their-question', index: unrecorded })}
+                  aria-label={`Asked? Add ${nameOf(names, unrecorded.player)}’s question`}
+                  onClick={() => setOpen({ kind: 'their-question', index: unrecorded.index })}
                 >
                   Asked?
                 </button>
@@ -371,10 +385,10 @@ export function TableGame({
       </aside>
 
       {open?.kind === 'opponent' && (
-        <OpponentDialog view={view} id={open.id} name={names[open.id]!} onClose={() => setOpen(null)}>
-          {counts.has(open.id) && (
+        <OpponentDialog view={view} id={open.id} name={nameOf(names, open.id)} onClose={() => setOpen(null)}>
+          {openCount !== undefined && (
             <p>
-              At most {plural(counts.get(open.id)!, 'hand')} left. You have{' '}
+              At most {plural(openCount, 'hand')} left. You have{' '}
               {assist.candidates.count.toLocaleString('en')}.
               <span className="hint-text">
                 They can also see your tiles, and may have asked questions that were not recorded,
@@ -428,8 +442,8 @@ export function TableGame({
       )}
       {open?.kind === 'their-question' && theirs?.type === 'theirQuestion' && (
         <TheirQuestionDialog
-          name={names[theirs.player]!}
-          hand={setup.hands[theirs.player]!}
+          name={nameOf(names, theirs.player)}
+          hand={must(setup.hands[theirs.player])}
           tile={theirs.tile}
           onClose={() => setOpen(null)}
           onPick={(q) => {
@@ -470,7 +484,7 @@ export function TableGame({
         <DeclareDialog
           names={names}
           me={me}
-          active={names.map((_, p) => p as PlayerId)}
+          active={playerIds(names.length)}
           initial={editing}
           onClose={() => setOpen({ kind: 'history' })}
           onSave={(event) => change({ type: 'replace', index: open.index, event })}
@@ -516,7 +530,7 @@ export function TableGame({
               legend="Whose turn is it?"
               value={view.toAct}
               onChange={(p) => store.setTurn(p)}
-              options={active.map((p) => ({ value: p, label: names[p]! }))}
+              options={active.map((p) => ({ value: p, label: nameOf(names, p) }))}
             />
           )}
           <AssistChoice settings={settings} onChange={onSettings} />
@@ -560,7 +574,7 @@ function TroubleDialog({
           <ul className="log history">
             {found.map((i) => (
               <li key={i}>
-                <span>{eventText(events[i]!, setup)}</span>
+                <span>{eventText(must(events[i]), setup)}</span>
                 <span className="row-actions">
                   <button type="button" onClick={() => onEdit(i)}>
                     Edit

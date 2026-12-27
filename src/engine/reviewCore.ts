@@ -1,8 +1,9 @@
 import { candidatesFor } from './candidates';
 import { adviseReveal, rateQuestions, sameQuestion } from './coach';
+import { must } from './must';
 import { opponentCandidates, runTable } from './table';
 import type { TableEvent, TableSetup } from './table';
-import { color } from './tiles';
+import { color, playerIds } from './tiles';
 import type { Clue, Color, Hand, PlayerId, PlayerView, Question, Tile } from './types';
 
 /** Scoring a finished game from one player's views. Shared by solo games and the companion. */
@@ -58,7 +59,7 @@ export interface Frame {
   readonly after: PlayerView;
 }
 
-const last = <T>(xs: readonly T[]): T => xs[xs.length - 1]!;
+const last = <T>(xs: readonly T[]): T => must(xs.at(-1));
 
 /** The round each move belongs to, counted from 1. A round starts when play passes seat `first`. */
 export function roundNumbers(frames: readonly Frame[], first: PlayerId, players: number): number[] {
@@ -81,13 +82,14 @@ export function reviewFrames(
 ): Review {
   const { me } = start;
   const players = start.others.length + 1;
-  const rounds = roundNumbers(frames, start.toAct!, players);
+  if (start.toAct === null) throw new Error('A review starts at the beginning of a game');
+  const rounds = roundNumbers(frames, start.toAct, players);
 
   const turns: TurnReview[] = [];
   let solved: Review['solved'] = candidatesFor(start).count === 1 ? { round: 0, move: 0 } : null;
   let declared: Review['declared'] = null;
   frames.forEach((f, i) => {
-    const round = rounds[i]!;
+    const round = must(rounds[i]);
     const stillIn = !f.after.eliminated.includes(me) && f.type !== 'declare';
     if (!solved && stillIn && candidatesFor(f.after).count === 1) solved = { round, move: i + 1 };
     if (f.player !== me) return;
@@ -99,12 +101,12 @@ export function reviewFrames(
       turns.push({
         round,
         revealed,
-        bestColor: advice[0]!.color,
-        revealLoss: advice.find((r) => r.color === color(revealed))!.loss,
+        bestColor: must(advice[0]).color,
+        revealLoss: must(advice.find((r) => r.color === color(revealed))).loss,
         asked: null,
       });
     } else {
-      const clue = last(f.after.clues[me]!);
+      const clue = last(must(f.after.clues[me]));
       if (clue.kind === 'unknown') return;
       const question: Question =
         clue.kind === 'categorize'
@@ -112,7 +114,8 @@ export function reviewFrames(
           : { kind: 'compare', tile: clue.tile, slot: clue.slot };
       const list = candidatesFor(f.before);
       const rated = rateQuestions(list, f.before.pool);
-      const mine = rated.find((q) => sameQuestion(q.question, question))!;
+      const mine = must(rated.find((q) => sameQuestion(q.question, question)));
+      const best = must(rated[0]);
       const after = candidatesFor(f.after).count;
       turns[turns.length - 1] = {
         ...last(turns),
@@ -120,9 +123,9 @@ export function reviewFrames(
           question,
           clue,
           bits: mine.bits,
-          best: rated[0]!.question,
-          bestBits: rated[0]!.bits,
-          loss: rated[0]!.bits - mine.bits,
+          best: best.question,
+          bestBits: best.bits,
+          loss: best.bits - mine.bits,
           before: list.count,
           after,
           luck: Math.log2(list.count / after) - mine.bits,
@@ -131,7 +134,7 @@ export function reviewFrames(
     }
   });
 
-  const seats = Array.from({ length: players }, (_, p) => p as PlayerId);
+  const seats = playerIds(players);
   const point = (view: PlayerView, moves: number) =>
     seats.map((p) => (view.eliminated.includes(p) ? null : countFor(view, p, moves)));
   const ends = frames.flatMap((_, i) => (rounds[i + 1] !== rounds[i] ? [i] : []));
@@ -141,7 +144,7 @@ export function reviewFrames(
     questionLoss: turns.reduce((sum, t) => sum + (t.asked?.loss ?? 0), 0),
     solved,
     declared,
-    rounds: [point(start, 0), ...ends.map((i) => point(frames[i]!.after, i + 1))],
+    rounds: [point(start, 0), ...ends.map((i) => point(must(frames[i]).after, i + 1))],
   };
 }
 
@@ -167,10 +170,10 @@ export function reviewTable(
   const frames = log.map((e, i): Frame => ({
     type: e.type === 'reveal' ? 'reveal' : e.type === 'declare' ? 'declare' : 'ask',
     player: e.type === 'myClue' ? setup.me : e.player,
-    before: views[i]!,
-    after: views[i + 1]!,
+    before: must(views[i]),
+    after: must(views[i + 1]),
   }));
-  return reviewFrames(frames, views[0]!, (view, p, moves) => {
+  return reviewFrames(frames, must(views[0]), (view, p, moves) => {
     if (p === setup.me) return { count: candidatesFor(view).count, exact: true };
     const recorded = log
       .slice(0, moves)

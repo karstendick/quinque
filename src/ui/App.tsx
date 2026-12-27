@@ -7,6 +7,7 @@ import { TableGame } from './TableGame';
 import { TableReview } from './TableReview';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
+import type { Level } from '../engine/bots';
 import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { type SoloGame, useSoloGame } from './store';
@@ -45,9 +46,7 @@ function SoloReview({
       onBack={onBack}
       onAgain={onAgain}
     >
-      <CopyDealLink
-        deal={{ seed: game.seed, bots: (game.config.players - 1) as 1 | 2 | 3 }}
-      />
+      <CopyDealLink deal={{ seed: game.seed, players: game.config.players }} />
     </ReviewScreen>
   );
 }
@@ -72,7 +71,7 @@ export function App() {
         setScreen('start');
         return;
       }
-      setDefaults({ levels: Array(deal.bots).fill('medium'), seed: deal.seed });
+      setDefaults({ levels: Array<Level>(deal.players - 1).fill('medium'), seed: deal.seed });
       setScreen('setup');
     };
     open();
@@ -128,10 +127,11 @@ export function App() {
       />
     );
   }
-  if (screen === 'table' && table.session) {
+  if (screen === 'table' && table.session && table.run) {
     return (
       <TableGame
         session={table.session}
+        run={table.run}
         store={table}
         settings={settings}
         onSettings={updateSettings}

@@ -3,6 +3,7 @@ export type Color = 0 | 1 | 2 | 3 | 4;
 export type Slot = 0 | 1 | 2 | 3 | 4;
 export type Notch = 0 | 1 | 2 | 3 | 4 | 5;
 export type PlayerId = 0 | 1 | 2 | 3;
+export type PlayerCount = 2 | 3 | 4;
 export type Hand = readonly [Tile, Tile, Tile, Tile, Tile]; // ascending
 
 export type Question =
