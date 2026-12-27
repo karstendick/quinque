@@ -4,8 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#e6ebf1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#12161d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e6ebf1" data-scheme="light" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12161d" data-scheme="dark" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Applies a saved light or dark choice before the first paint, as applyAppearance() in
+      // src/ui/appearance.ts does later. vite.config.ts fills in the key.
+      try {
+        const { appearance } = JSON.parse(localStorage.getItem('%SETTINGS_KEY%'));
+        if (appearance === 'light' || appearance === 'dark') {
+          document.documentElement.dataset.appearance = appearance;
+          document.querySelector('meta[name="color-scheme"]').content = appearance;
+          for (const tag of document.querySelectorAll('meta[name="theme-color"]'))
+            tag.setAttribute('media', tag.dataset.scheme === appearance ? 'all' : 'not all');
+        }
+      } catch {
+        // Nothing saved, or storage is unavailable: follow the device.
+      }
+    </script>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <title>Quinque</title>
