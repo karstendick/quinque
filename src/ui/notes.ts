@@ -16,7 +16,8 @@ export const EMPTY_NOTES: Notes = { crossed: [], answers: NO_ANSWERS };
 export function parseNotes(raw: unknown): Notes {
   const r = parseRecord(raw);
   const answers = parseList(r.answers);
-  if (answers.length !== 5) throw new Error('Unreadable notes');
+  if (answers.length !== 5)
+    throw new Error('Unreadable notes');
   return {
     crossed: parseList(r.crossed).filter(isTile),
     answers: answers.map((n) => (isTile(n) ? n : null)),

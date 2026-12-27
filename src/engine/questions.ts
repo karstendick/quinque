@@ -26,7 +26,9 @@ const DOTS = Array.from({ length: SIZE }, (_, n) => (n === 0 ? 0 : dots(n)));
 /** Entropy in bits of a split of `total` equally likely hands. */
 export function entropy(split: readonly number[], total: number): number {
   let bits = 0;
-  for (const n of split) if (n > 0 && n < total) bits -= (n / total) * Math.log2(n / total);
+  for (const n of split)
+    if (n > 0 && n < total)
+      bits -= (n / total) * Math.log2(n / total);
   return bits;
 }
 
@@ -34,7 +36,8 @@ export function entropy(split: readonly number[], total: number): number {
 export function slotCounts(c: Candidates): Uint32Array {
   const counts = new Uint32Array(BLOCK);
   for (let i = 0; i < c.data.length; i += 5) {
-    for (let s = 0; s < 5; s++) counts[s * SIZE + c.data[i + s]!]!++;
+    for (let s = 0; s < 5; s++)
+      counts[s * SIZE + c.data[i + s]!]!++;
   }
   return counts;
 }
@@ -51,7 +54,9 @@ function splitFrom(counts: Uint32Array, total: number, q: Question): number[] {
   if (q.kind === 'compare') {
     let same = 0;
     const base = q.slot * SIZE;
-    for (let n = 1; n < SIZE; n++) if (DOTS[n] === DOTS[q.tile]) same += counts[base + n]!;
+    for (let n = 1; n < SIZE; n++)
+      if (DOTS[n] === DOTS[q.tile])
+        same += counts[base + n]!;
     return [total - same, same];
   }
   const split: number[] = [];
@@ -59,7 +64,8 @@ function splitFrom(counts: Uint32Array, total: number, q: Question): number[] {
   for (let slot = 0; slot < 5; slot++) {
     let lower = 0;
     const base = slot * SIZE;
-    for (let n = 1; n < q.tile; n++) lower += counts[base + n]!;
+    for (let n = 1; n < q.tile; n++)
+      lower += counts[base + n]!;
     split.push(atLeast - lower);
     atLeast = lower;
   }
@@ -90,7 +96,8 @@ function slotCountsByTile({ data }: Candidates): Uint32Array {
   for (let i = 0; i < data.length; i += 5) {
     for (let s = 0; s < 5; s++) {
       const block = data[i + s]! * BLOCK;
-      for (let u = 0; u < 5; u++) counts[block + u * SIZE + data[i + u]!]!++;
+      for (let u = 0; u < 5; u++)
+        counts[block + u * SIZE + data[i + u]!]!++;
     }
   }
   return counts;
@@ -99,7 +106,8 @@ function slotCountsByTile({ data }: Candidates): Uint32Array {
 /** Bits of uncertainty left, on average, after the best of these questions. */
 function leftAfterBest(counts: Uint32Array, hands: number, questions: readonly Question[]): number {
   let best = 0;
-  for (const q of questions) best = Math.max(best, entropy(splitFrom(counts, hands, q), hands));
+  for (const q of questions)
+    best = Math.max(best, entropy(splitFrom(counts, hands, q), hands));
   return Math.log2(hands) - best;
 }
 
@@ -117,11 +125,13 @@ function scoreReveal(
   let sum = 0;
   let weight = 0;
   for (const tile of hidden) {
-    if (color(tile) !== revealed) continue;
+    if (color(tile) !== revealed)
+      continue;
     const ruledOut = byTile.subarray(tile * BLOCK, (tile + 1) * BLOCK);
     const remaining = all.map((n, i) => n - ruledOut[i]!);
     const hands = countHands(remaining);
-    if (hands === 0) continue;
+    if (hands === 0)
+      continue;
     sum += hands * leftAfterBest(remaining, hands, questionsFor([...pool, tile]));
     weight += hands;
   }

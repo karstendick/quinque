@@ -19,12 +19,12 @@ export type TableEvent =
   | { type: 'myClue'; clue: Clue }
   | { type: 'theirQuestion'; player: PlayerId; tile: Tile; question: Question | null }
   | {
-      type: 'declare';
-      player: PlayerId;
-      correct: boolean;
-      numbers: Hand | null;
-      trusted: boolean;
-    };
+    type: 'declare';
+    player: PlayerId;
+    correct: boolean;
+    numbers: Hand | null;
+    trusted: boolean;
+  };
 
 /** Thrown when an entry cannot have happened. `index` is the entry's place in the log. */
 export class TableError extends Error {
@@ -45,20 +45,25 @@ const ascending = (numbers: readonly Tile[]): boolean =>
 /** What is wrong with a setup, or null if play can start. */
 export function checkSetup(s: TableSetup): string | null {
   const count = s.players.length;
-  if (count < 2 || count > 4) return 'There must be two to four players.';
-  if (s.first >= count || s.me >= count) return 'Choose who goes first.';
+  if (count < 2 || count > 4)
+    return 'There must be two to four players.';
+  if (s.first >= count || s.me >= count)
+    return 'Choose who goes first.';
   if (new Set(s.myColors).size !== 5) {
     return 'Your stand needs one tile of each color.';
   }
   for (let p = 0; p < count; p++) {
-    if (p === s.me) continue;
+    if (p === s.me)
+      continue;
     const hand = s.hands[p];
-    if (!hand || !oneOfEachColor(hand)) return `${s.players[p]} needs one tile of each color.`;
+    if (!hand || !oneOfEachColor(hand))
+      return `${s.players[p]} needs one tile of each color.`;
     if (!ascending(hand)) {
       return `${s.players[p]}’s numbers must go up from left to right.`;
     }
   }
-  if (!oneOfEachColor(s.pool)) return 'The pool needs one tile of each color.';
+  if (!oneOfEachColor(s.pool))
+    return 'The pool needs one tile of each color.';
   const all = [...s.pool, ...s.players.flatMap((_, p) => (p === s.me ? [] : [...must(s.hands[p])]))];
   const twice = all.find((n, i) => all.indexOf(n) !== i);
   return twice === undefined ? null : `${twice} has been entered twice.`;
@@ -95,20 +100,25 @@ function supplyCounts(setup: TableSetup, f: Fold): Five<number> {
 function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
   const count = setup.players.length;
   const name = (p: PlayerId) => (p === setup.me ? 'You' : (setup.players[p] ?? 'Someone'));
-  if (f.phase === 'over') return 'The game was already over.';
+  if (f.phase === 'over')
+    return 'The game was already over.';
 
   if (e.type === 'reveal') {
-    if (f.phase !== 'reveal') return 'The tile before this one was never used.';
+    if (f.phase !== 'reveal')
+      return 'The tile before this one was never used.';
     if (e.player >= count || f.eliminated.includes(e.player)) {
       return `${name(e.player)} cannot reveal: already out of the game.`;
     }
-    if (!isTile(e.tile)) return 'That is not a tile.';
+    if (!isTile(e.tile))
+      return 'That is not a tile.';
     const seen =
       f.pool.includes(e.tile) ||
       f.clues.flat().some((c) => c.tile === e.tile) ||
       Object.values(setup.hands).some((h) => h.includes(e.tile));
-    if (seen) return `${e.tile} is already on the table.`;
-    if (supplyCounts(setup, f)[color(e.tile)] <= 0) return 'No tiles of that color are left.';
+    if (seen)
+      return `${e.tile} is already on the table.`;
+    if (supplyCounts(setup, f)[color(e.tile)] <= 0)
+      return 'No tiles of that color are left.';
     f.pool.push(e.tile);
     f.toAct = e.player;
     f.phase = 'ask';
@@ -122,7 +132,8 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
     const hand = setup.hands[e.player];
     if (e.numbers) {
       const { numbers } = e;
-      if (numbers.length !== 5 || !numbers.every(isTile)) return 'A guess names five numbers.';
+      if (numbers.length !== 5 || !numbers.every(isTile))
+        return 'A guess names five numbers.';
       if (!ascending(numbers)) {
         return 'The numbers in a guess must go up.';
       }
@@ -139,7 +150,8 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
       return null;
     }
     f.eliminated.push(e.player);
-    if (e.numbers && e.trusted) f.wrongGuesses.push({ player: e.player, numbers: e.numbers });
+    if (e.numbers && e.trusted)
+      f.wrongGuesses.push({ player: e.player, numbers: e.numbers });
     const left = playerIds(count).filter((p) => !f.eliminated.includes(p));
     const [survivor, ...rivals] = left;
     if (survivor !== undefined && rivals.length === 0) {
@@ -155,20 +167,27 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
 
   const player = e.type === 'myClue' ? setup.me : e.player;
   const tile = e.type === 'myClue' ? e.clue.tile : e.tile;
-  if (f.phase !== 'ask') return 'No tile had been revealed for this question.';
-  if (f.toAct !== player) return `It was not ${player === setup.me ? 'your' : `${name(player)}’s`} turn.`;
-  if (!f.pool.includes(tile)) return `${tile} was not in the pool.`;
+  if (f.phase !== 'ask')
+    return 'No tile had been revealed for this question.';
+  if (f.toAct !== player)
+    return `It was not ${player === setup.me ? 'your' : `${name(player)}’s`} turn.`;
+  if (!f.pool.includes(tile))
+    return `${tile} was not in the pool.`;
   let clue: Clue;
   if (e.type === 'myClue') {
     clue = e.clue;
-    if (clue.kind === 'unknown') return 'Your own question needs its answer.';
+    if (clue.kind === 'unknown')
+      return 'Your own question needs its answer.';
   } else {
     const hand = setup.hands[player];
-    if (!hand) return 'That was your question, so it needs its answer.';
-    if (e.question && e.question.tile !== tile) return 'The question used a different tile.';
+    if (!hand)
+      return 'That was your question, so it needs its answer.';
+    if (e.question && e.question.tile !== tile)
+      return 'The question used a different tile.';
     clue = e.question ? answer(hand, e.question) : { kind: 'unknown', tile };
   }
-  if (clue.kind === 'compare' && !SLOTS.includes(clue.slot)) return 'Choose one of the five tiles.';
+  if (clue.kind === 'compare' && !SLOTS.includes(clue.slot))
+    return 'Choose one of the five tiles.';
   f.pool = f.pool.filter((n) => n !== tile);
   must(f.clues[player]).push(clue);
   f.phase = 'reveal';
@@ -206,14 +225,16 @@ export function runTable(setup: TableSetup, events: readonly TableEvent[]): Tabl
   const f = start(setup);
   for (const [index, e] of events.entries()) {
     const message = step(setup, f, e);
-    if (message !== null) return { view: toView(setup, f), error: { index, message } };
+    if (message !== null)
+      return { view: toView(setup, f), error: { index, message } };
   }
   return { view: toView(setup, f), error: null };
 }
 
 export function tableView(setup: TableSetup, events: readonly TableEvent[]): PlayerView {
   const { view, error } = runTable(setup, events);
-  if (error) throw new TableError(error.index, error.message);
+  if (error)
+    throw new TableError(error.index, error.message);
   return view;
 }
 
@@ -224,10 +245,12 @@ export function tableView(setup: TableSetup, events: readonly TableEvent[]): Pla
 export function suspects(setup: TableSetup, events: readonly TableEvent[]): number[] {
   return events.flatMap((e, index) => {
     let without: TableEvent;
-    if (e.type === 'myClue') without = e;
+    if (e.type === 'myClue')
+      without = e;
     else if (e.type === 'declare' && e.numbers && e.trusted && !e.correct && e.player !== setup.me) {
       without = { ...e, trusted: false };
-    } else return [];
+    } else
+      return [];
     const view = tableView(
       setup,
       events.map((old, i) => (i === index ? without : old)),
@@ -254,7 +277,8 @@ export function opponentCandidates(
   myNumbers: Hand | null = null,
 ): Candidates {
   const hand = view.others.find((o) => o.id === opponent)?.hand;
-  if (!hand) throw new Error(`No opponent ${opponent}`);
+  if (!hand)
+    throw new Error(`No opponent ${opponent}`);
   return candidatesFor({
     ...view,
     me: opponent,

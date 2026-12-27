@@ -52,7 +52,8 @@ export function Setup({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (first === null) return;
+          if (first === null)
+            return;
           onStart(seed ?? randomSeed(), {
             players,
             first,
@@ -76,7 +77,8 @@ export function Setup({
             value={players}
             onChange={(n) => {
               setPlayers(n);
-              if (typeof first === 'number' && first >= n) setFirst(null);
+              if (typeof first === 'number' && first >= n)
+                setFirst(null);
             }}
             options={PLAYER_COUNTS.map((n) => ({ value: n, label: String(n - 1) }))}
           />

@@ -20,7 +20,8 @@ function playBots(start: GameState, levels: readonly Level[], seed: number): Gam
     const order = Array.from({ length: count }, (_, i) => ((from + i) % count) as PlayerId);
     const declaring = order.map((p) => readyDeclaration(viewFor(s, p))).find(Boolean);
     const action = declaring ?? chooseAction(viewFor(s, from), levels[from]!, rng);
-    if (!action) throw new Error('Stuck');
+    if (!action)
+      throw new Error('Stuck');
     s = apply(s, action);
   }
   return s;
@@ -59,12 +60,14 @@ describe('bots', () => {
     fc.assert(
       fc.property(arbGame, arbSeed, (g, seed) => {
         const s = last(playRandomly(g).states);
-        if (s.toAct === null) return;
+        if (s.toAct === null)
+          return;
         const view = viewFor(s, s.toAct);
         const c = candidatesFor(view);
         for (const level of LEVELS) {
           const move = chooseMove(view, level, makeRng(seed));
-          if (!move) continue;
+          if (!move)
+            continue;
           expect(() => apply(s, move)).not.toThrow();
           if (move.type === 'reveal' && level === 'hard') {
             const scored = scoreReveals(c, view);
@@ -76,8 +79,10 @@ describe('bots', () => {
             const mine = scored.find(
               (q) => JSON.stringify(q.question) === JSON.stringify(move.question),
             )!;
-            if (level === 'easy') expect(mine.bits > 0 || scored[0]!.bits === 0).toBe(true);
-            else expect(mine.bits).toBeCloseTo(scored[0]!.bits, 8);
+            if (level === 'easy')
+              expect(mine.bits > 0 || scored[0]!.bits === 0).toBe(true);
+            else
+              expect(mine.bits).toBeCloseTo(scored[0]!.bits, 8);
           }
         }
       }),

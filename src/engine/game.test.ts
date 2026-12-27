@@ -13,7 +13,8 @@ const codeOf = (fn: () => unknown): string | null => {
     fn();
     return null;
   } catch (e) {
-    if (e instanceof RuleError) return e.code;
+    if (e instanceof RuleError)
+      return e.code;
     throw e;
   }
 };
@@ -21,7 +22,8 @@ const last = <T>(xs: readonly T[]): T => xs[xs.length - 1] as T;
 
 describe('tiles', () => {
   it('derives colors and dots from the number', () => {
-    for (const c of COLORS) expect(ALL_TILES.filter((n) => color(n) === c)).toHaveLength(12);
+    for (const c of COLORS)
+      expect(ALL_TILES.filter((n) => color(n) === c)).toHaveLength(12);
     expect([1, 5, 6, 10, 11, 15, 16, 60].map(dots)).toEqual([1, 1, 2, 2, 3, 3, 1, 3]);
   });
   it('answers the two rule checks in the spec', () => {
@@ -39,8 +41,10 @@ describe('setup', () => {
         for (const group of [...s.hands, s.pool]) {
           expect(group.map(color).sort()).toEqual([0, 1, 2, 3, 4]);
         }
-        for (const h of s.hands) expect([...h].sort((a, b) => a - b)).toEqual(h);
-        if (config.first !== 'random') expect(s.toAct).toBe(config.first);
+        for (const h of s.hands)
+          expect([...h].sort((a, b) => a - b)).toEqual(h);
+        if (config.first !== 'random')
+          expect(s.toAct).toBe(config.first);
       }),
     );
   });
@@ -81,17 +85,20 @@ describe('properties on random play', () => {
       fc.property(arbGame, (g) => {
         const s = last(playRandomly(g).states);
         const before = structuredClone(s);
-        for (const a of legalActions(s)) apply(s, a);
+        for (const a of legalActions(s))
+          apply(s, a);
 
         const illegal: Action[] = [];
         for (const p of s.hands.map((_, i) => i as PlayerId)) {
           for (const c of COLORS) {
             const legal = s.phase === 'reveal' && s.toAct === p && s.supply[c].length > 0;
-            if (!legal) illegal.push({ type: 'reveal', player: p, color: c });
+            if (!legal)
+              illegal.push({ type: 'reveal', player: p, color: c });
           }
           for (const tile of ALL_TILES) {
             const legal = s.phase === 'ask' && s.toAct === p && s.pool.includes(tile);
-            if (legal) continue;
+            if (legal)
+              continue;
             illegal.push({ type: 'ask', player: p, question: { kind: 'categorize', tile } });
             illegal.push({ type: 'ask', player: p, question: { kind: 'compare', tile, slot: 2 } });
           }
@@ -100,9 +107,11 @@ describe('properties on random play', () => {
           illegal.push({ type: 'declare', player: p, numbers: [b, a, c, d, e] });
           illegal.push({ type: 'declare', player: p, numbers: [a, a, c, d, e] });
           illegal.push({ type: 'declare', player: p, numbers: s.hands[p === 0 ? 1 : 0]! });
-          if (!active(s).includes(p)) illegal.push({ type: 'declare', player: p, numbers: hand });
+          if (!active(s).includes(p))
+            illegal.push({ type: 'declare', player: p, numbers: hand });
         }
-        for (const a of illegal) expect(codeOf(() => apply(s, a))).not.toBeNull();
+        for (const a of illegal)
+          expect(codeOf(() => apply(s, a))).not.toBeNull();
         expect(s).toEqual(before);
       }),
       { numRuns: 60 },
@@ -119,7 +128,8 @@ describe('properties on random play', () => {
           expect(won).toMatchObject({ phase: 'over', winner: player, toAct: null });
 
           const numbers = wrongDeclaration(s, player, rng);
-          if (!numbers) continue;
+          if (!numbers)
+            continue;
           const after = apply(s, { type: 'declare', player, numbers });
           expect(after.eliminated).toContain(player);
           expect(after.pool).toEqual(s.pool);
@@ -153,7 +163,8 @@ describe('properties on random play', () => {
                   c.kind !== 'unknown' &&
                   JSON.stringify(answer(swapped, c)) === JSON.stringify(c),
               );
-              if (!ascending || !sameAnswers) return;
+              if (!ascending || !sameAnswers)
+                return;
               swaps++;
               const other: GameState = {
                 ...s,
@@ -230,7 +241,8 @@ describe('declaring', () => {
 describe('running out of supply', () => {
   it('leaves only declarations once nothing can be revealed', () => {
     let s = newGame(7, { players: 4, first: 0 });
-    while (legalActions(s).length > 0) s = apply(s, legalActions(s)[0]!);
+    while (legalActions(s).length > 0)
+      s = apply(s, legalActions(s)[0]!);
     expect(s.supply.flat()).toEqual([]);
     expect(s.phase).toBe('reveal');
     expect(apply(s, { type: 'declare', player: 3, numbers: s.hands[3]! }).winner).toBe(3);

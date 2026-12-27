@@ -29,8 +29,10 @@ describe('coach', () => {
           expect(autoCrossed(view, ASSIST.off, c).size).toBe(0);
           expect(autoCrossed(view, ASSIST.bookkeeping, c)).toEqual(visibleTiles(view));
           const out = autoCrossed(view, ASSIST.deductions, c);
-          for (const n of s.hands[p]!) expect(out.has(n)).toBe(false);
-          for (const n of visibleTiles(view)) expect(out.has(n)).toBe(true);
+          for (const n of s.hands[p]!)
+            expect(out.has(n)).toBe(false);
+          for (const n of visibleTiles(view))
+            expect(out.has(n)).toBe(true);
           expect(out.size + new Set(numbersBySlot(c).flat()).size).toBe(60);
         }
       }),
@@ -47,8 +49,10 @@ describe('coach', () => {
           for (const n of ALL_TILES) {
             const why = explain(view, n);
             expect(why !== null).toBe(out.has(n));
-            if (!why) continue;
-            if (why.kind === 'stand') expect(s.hands[why.player]).toContain(n);
+            if (!why)
+              continue;
+            if (why.kind === 'stand')
+              expect(s.hands[why.player]).toContain(n);
             if (why.kind === 'clue') {
               expect(view.clues[p]).toContain(why.clue);
               const alone = enumerateHands(view.myColors, excludedTiles(view), [why.clue]);
@@ -69,7 +73,8 @@ describe('coach', () => {
       for (const p of active(s)) {
         for (const n of ALL_TILES) {
           const why = explain(viewFor(s, p), n);
-          if (why) kinds.add(why.kind);
+          if (why)
+            kinds.add(why.kind);
         }
       }
     }
@@ -83,11 +88,14 @@ describe('coach', () => {
       fc.property(arbGame, fc.uniqueArray(fc.integer({ min: 1, max: 60 })), (g, crossed) => {
         const s = last(playRandomly(g).states);
         const p = active(s)[0];
-        if (p === undefined) return;
+        if (p === undefined)
+          return;
         const c = candidatesFor(viewFor(s, p));
         const flagged = wronglyCrossed(crossed, c);
-        for (const n of flagged) expect(crossed).toContain(n);
-        for (const n of s.hands[p]!) expect(flagged.includes(n)).toBe(crossed.includes(n));
+        for (const n of flagged)
+          expect(crossed).toContain(n);
+        for (const n of s.hands[p]!)
+          expect(flagged.includes(n)).toBe(crossed.includes(n));
       }),
     );
   });
@@ -96,17 +104,21 @@ describe('coach', () => {
     fc.assert(
       fc.property(arbGame, (g) => {
         const s = last(playRandomly(g).states);
-        if (s.toAct === null) return;
+        if (s.toAct === null)
+          return;
         const view = viewFor(s, s.toAct);
         const c = candidatesFor(view);
         const reveals = adviseReveal(c, view);
-        if (reveals.length > 0) expect(reveals[0]!.loss).toBe(0);
-        for (const r of reveals) expect(r.loss).toBeGreaterThanOrEqual(0);
+        if (reveals.length > 0)
+          expect(reveals[0]!.loss).toBe(0);
+        for (const r of reveals)
+          expect(r.loss).toBeGreaterThanOrEqual(0);
         const rated = rateQuestions(c, view.pool);
         rated.forEach((q, i) => {
           expect(q.rank).toBeLessThanOrEqual(i + 1);
           expect(q.of).toBe(view.pool.length * 6);
-          if (i > 0) expect(q.rank).toBeGreaterThanOrEqual(rated[i - 1]!.rank);
+          if (i > 0)
+            expect(q.rank).toBeGreaterThanOrEqual(rated[i - 1]!.rank);
         });
         expect(adviseDeclaration(c, handAt(c, 0))).toEqual({ fitting: c.count, fits: true });
       }),

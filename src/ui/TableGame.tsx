@@ -123,9 +123,11 @@ export function TableGame({
   const showCounts = settings.assist >= ASSIST.deductions && live;
   const counts = useMemo(() => {
     const out = new Map<PlayerId, number>();
-    if (!showCounts) return out;
+    if (!showCounts)
+      return out;
     for (const o of view.others) {
-      if (!view.eliminated.includes(o.id)) out.set(o.id, opponentCandidates(view, o.id).count);
+      if (!view.eliminated.includes(o.id))
+        out.set(o.id, opponentCandidates(view, o.id).count);
     }
     return out;
   }, [showCounts, view]);
@@ -141,27 +143,37 @@ export function TableGame({
   };
 
   const status = (): string => {
-    if (error) return `Entry ${error.index + 1} cannot be right. ${error.message}`;
-    if (winner !== null) return winner === me ? 'You win!' : `${nameOf(names, winner)} wins.`;
-    if (toAct === null) return '';
+    if (error)
+      return `Entry ${error.index + 1} cannot be right. ${error.message}`;
+    if (winner !== null)
+      return winner === me ? 'You win!' : `${nameOf(names, winner)} wins.`;
+    if (toAct === null)
+      return '';
     if (question) {
       return rated
         ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
         : `${questionText(question)}?`;
     }
-    if (trouble) return 'No hand fits. Something was entered or answered wrongly.';
-    if (remark) return remark.text;
-    if (tile !== null) return `Use ${tile}: tap a notch or one of your tiles.`;
-    if (writing !== null) return 'Tap a number to write it on your stand.';
+    if (trouble)
+      return 'No hand fits. Something was entered or answered wrongly.';
+    if (remark)
+      return remark.text;
+    if (tile !== null)
+      return `Use ${tile}: tap a notch or one of your tiles.`;
+    if (writing !== null)
+      return 'Tap a number to write it on your stand.';
     const lead = assist.onlyHand ? 'Only one hand fits. ' : '';
     if (asking) {
       const top = hinting ? assist.questions[0] : undefined;
-      if (!myTurn) return `${lead}Tap the pool tile ${actor} used.`;
+      if (!myTurn)
+        return `${lead}Tap the pool tile ${actor} used.`;
       return lead + (top ? `Try: ${questionText(top.question).toLowerCase()}.` : 'Pick a pool tile.');
     }
     const best = hinting && myTurn ? assist.reveals[0] : undefined;
-    if (!entering) return `${lead}${turnText(names, toAct)}. Tap to cross out.`;
-    if (best) return `${lead}Try revealing ${colorName(best.color)}, then tap the tile.`;
+    if (!entering)
+      return `${lead}${turnText(names, toAct)}. Tap to cross out.`;
+    if (best)
+      return `${lead}Try revealing ${colorName(best.color)}, then tap the tile.`;
     return `${lead}${turnText(names, toAct)}. Tap the tile ${myTurn ? 'you' : 'they'} reveal.`;
   };
 
@@ -198,7 +210,8 @@ export function TableGame({
     <main
       className="play"
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || open) return;
+        if (e.key !== 'Escape' || open)
+          return;
         pick.clear();
         setWriting(null);
       }}
@@ -221,7 +234,8 @@ export function TableGame({
         bestColor={hinting && revealing && myTurn ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
-          if (myTurn) pick.pickTile(n);
+          if (myTurn)
+            pick.pickTile(n);
           else if (toAct !== null)
             add({ type: 'theirQuestion', player: toAct, tile: n, question: null });
         }}
@@ -247,8 +261,10 @@ export function TableGame({
         activeSlot={tile === null ? writing : null}
         onNotch={() => (tile !== null ? pick.setTarget('notch') : setOpen({ kind: 'clues' }))}
         onSlot={(s) => {
-          if (tile !== null) pick.setTarget(s);
-          else setWriting(writing === s ? null : s);
+          if (tile !== null)
+            pick.setTarget(s);
+          else
+            setWriting(writing === s ? null : s);
         }}
       />
       <Board
@@ -260,8 +276,10 @@ export function TableGame({
             entering && (seen.has(n) || view.supplyCounts[color(n)] <= 0),
         })}
         onTap={(n) => {
-          if (!entering) notepad.tap(n);
-          else if (toAct !== null) add({ type: 'reveal', player: toAct, tile: n });
+          if (!entering)
+            notepad.tap(n);
+          else if (toAct !== null)
+            add({ type: 'reveal', player: toAct, tile: n });
         }}
       />
 
@@ -299,41 +317,41 @@ export function TableGame({
             <div className="side-row">
               {coaching && onlyHand &&
               !onlyHand.every((n, i) => n === notes.answers[i]) ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    dispatch({ type: 'notes', notes: { ...notes, answers: onlyHand } })
-                  }
-                >
-                  Fill in
-                </button>
-              ) : coaching && myTurn ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHintAt(events.length);
-                    setOpen({ kind: 'hint' });
-                  }}
-                >
-                  Hint
-                </button>
-              ) : unrecorded !== null ? (
-                <button
-                  type="button"
-                  className="primary"
-                  aria-label={`Add ${nameOf(names, unrecorded.player)}’s question`}
-                  onClick={() => setOpen({ kind: 'their-question', index: unrecorded.index })}
-                >
-                  Asked?
-                </button>
-              ) : (
-                playing &&
-                settings.assist >= ASSIST.bookkeeping && (
-                  <button type="button" aria-label="Check my notes" onClick={notepad.check}>
-                    Check
+                  <button
+                    type="button"
+                    onClick={() =>
+                      dispatch({ type: 'notes', notes: { ...notes, answers: onlyHand } })
+                    }
+                  >
+                    Fill in
                   </button>
-                )
-              )}
+                ) : coaching && myTurn ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHintAt(events.length);
+                      setOpen({ kind: 'hint' });
+                    }}
+                  >
+                    Hint
+                  </button>
+                ) : unrecorded !== null ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-label={`Add ${nameOf(names, unrecorded.player)}’s question`}
+                    onClick={() => setOpen({ kind: 'their-question', index: unrecorded.index })}
+                  >
+                    Asked?
+                  </button>
+                ) : (
+                  playing &&
+                settings.assist >= ASSIST.bookkeeping && (
+                    <button type="button" aria-label="Check my notes" onClick={notepad.check}>
+                      Check
+                    </button>
+                  )
+                )}
               {revealing && (
                 <button
                   type="button"
@@ -435,7 +453,8 @@ export function TableGame({
             if (q) {
               change({ type: 'replace', index: open.index, event });
               notepad.say({ text: eventText(event, setup) });
-            } else setOpen(null);
+            } else
+              setOpen(null);
           }}
         />
       )}

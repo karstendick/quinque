@@ -43,7 +43,8 @@ export function mapFive<T, U>(
 /** Sorts five tiles into slot order. */
 export function toHand(tiles: readonly Tile[]): Hand {
   const five = toFive([...tiles].sort((x, y) => x - y));
-  if (!five) throw new Error('A hand has exactly five tiles');
+  if (!five)
+    throw new Error('A hand has exactly five tiles');
   return five;
 }
 
@@ -56,7 +57,9 @@ export function completeHand(numbers: readonly (Tile | null)[]): Hand | null {
 /** The notch a tile falls in: how many of the hand's numbers are lower. */
 export function notchOf(hand: Hand, tile: Tile): Notch {
   let lower = 0;
-  for (const n of hand) if (n < tile) lower++;
+  for (const n of hand)
+    if (n < tile)
+      lower++;
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- counts five tiles
   return lower as Notch;
 }

@@ -62,12 +62,14 @@ export function TableSetupForm({
           : pool.length === 5;
 
   const setup = (): TableSetup | null => {
-    if (first === null) return null;
+    if (first === null)
+      return null;
     const opponents = playerIds(count)
       .filter((p) => p !== ME)
       .map((p) => ({ p, numbers: hands[p] ?? [] }));
     const myColors = toFive(colors);
-    if (!myColors || pool.length !== 5 || opponents.some((o) => o.numbers.length !== 5)) return null;
+    if (!myColors || pool.length !== 5 || opponents.some((o) => o.numbers.length !== 5))
+      return null;
     return {
       players: names,
       me: ME,
@@ -97,9 +99,12 @@ export function TableSetupForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!ready) return;
-          if (page < pages - 1) setPage(page + 1);
-          else if (done && !problem) onDone(done);
+          if (!ready)
+            return;
+          if (page < pages - 1)
+            setPage(page + 1);
+          else if (done && !problem)
+            onDone(done);
         }}
       >
         {page === 0 && (
@@ -113,7 +118,8 @@ export function TableSetupForm({
               value={count}
               onChange={(n) => {
                 setCount(n);
-                if (first !== null && first >= n) setFirst(null);
+                if (first !== null && first >= n)
+                  setFirst(null);
               }}
               options={[2, 3, 4].map((n) => ({ value: n, label: String(n) }))}
             />
