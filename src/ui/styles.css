@@ -20,7 +20,8 @@
   --right: env(safe-area-inset-right, 0px);
   --bottom: env(safe-area-inset-bottom, 0px);
   --top: env(safe-area-inset-top, 0px);
-  /* One design pixel at 667 x 330, scaled up to fill larger screens. */
+  /* The unit every size on the play screen is a multiple of. The screen is 667 units wide and 330
+     tall, or more in one direction. One unit is 0.89px on a closed iPhone Duo, 1.03px on an iPhone 17e. */
   --u: clamp(
     0.8px,
     min(

@@ -350,7 +350,7 @@ Review the user’s turns exactly as in a solo game. After the game, the user ma
 
 ## Interface
 
-Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling in 667 × 330 px, a small phone with browser bars showing, and in 594 × 368 px, a closed folding phone. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
+Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling on the two smallest screens we support, with browser bars showing: 594 × 368 px, a closed iPhone Duo and the narrowest, and 726 × 340 px, an iPhone 17e and the shortest. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
 
 ### Setup
 
@@ -387,7 +387,7 @@ From top to bottom:
 
 A narrow column beside the board holds one line saying what to do now, plus Hint and Declare. Declare is always available, on every player’s turn.
 
-At 667 × 330 px, allow about 36 px for opponents, 44 px for pool and supply, 52 px for your stand and 180 px for the board. On taller screens, give the board most of the extra height.
+At 726 × 340 px, allow about 37 px for opponents, 45 px for pool and supply, 54 px for your stand and 190 px for the board. At 594 × 368 px, the same rows are about 32, 39, 46 and 235 px. On taller screens, give the board most of the extra height.
 
 If a stand collects more clue tiles than fit, stack them and expand on tap. Keep controls clear of the camera notch and rounded corners.
 
