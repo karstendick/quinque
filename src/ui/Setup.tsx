@@ -43,7 +43,7 @@ export function Setup({
     ...defaults.levels,
     ...Array<Level>(3 - defaults.levels.length).fill(defaults.levels[0] ?? 'medium'),
   ]);
-  const [first, setFirst] = useState<PlayerId | 'random' | null>(null);
+  const [first, setFirst] = useState<PlayerId | 'random'>('random');
   const [seed, setSeed] = useState(defaults.seed);
 
   return (
@@ -52,8 +52,6 @@ export function Setup({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (first === null)
-            return;
           onStart(seed ?? randomSeed(), {
             players,
             first,
@@ -78,7 +76,7 @@ export function Setup({
             onChange={(n) => {
               setPlayers(n);
               if (typeof first === 'number' && first >= n)
-                setFirst(null);
+                setFirst('random');
             }}
             options={PLAYER_COUNTS.map((n) => ({ value: n, label: String(n - 1) }))}
           />
@@ -107,8 +105,8 @@ export function Setup({
           <button type="button" onClick={onBack}>
             Back
           </button>
-          <button type="submit" className="primary" disabled={first === null}>
-            {first === null ? 'Choose who goes first' : 'Start'}
+          <button type="submit" className="primary">
+            Start
           </button>
         </div>
       </form>

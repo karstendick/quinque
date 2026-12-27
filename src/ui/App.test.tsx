@@ -29,12 +29,24 @@ afterEach(() => {
 });
 
 describe('setup', () => {
-  it('will not start until someone is chosen to go first', () => {
+  const savedFirst = () => JSON.parse(localStorage.getItem('quinque.solo')!).config.first;
+  it('presets who goes first to Random, whatever was chosen last time', () => {
+    startGame('Bot 1');
+    expect(savedFirst()).toBe(1);
+    cleanup();
     render(<App />);
     click(button('Play against bots'));
-    expect(button('Choose who goes first')).toHaveProperty('disabled', true);
-    click(screen.getByLabelText('Random'));
-    expect(button('Start')).toHaveProperty('disabled', false);
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
+    click(button('Start'));
+    expect(savedFirst()).toBe('random');
+  });
+  it('goes back to Random if the chosen bot is taken out', () => {
+    render(<App />);
+    click(button('Play against bots'));
+    click(screen.getByLabelText('3'));
+    click(screen.getByLabelText('Bot 3'));
+    click(screen.getByLabelText('2'));
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
   });
   it('tells the player when a save was discarded', () => {
     localStorage.setItem('quinque.solo', '{"version":99}');
@@ -53,7 +65,7 @@ describe('shared deals', () => {
     render(<App />);
     expect(window.location.hash).toBe('');
     expect(screen.getByText(/particular deal, for 3 bots/)).toBeTruthy();
-    expect(button('Choose who goes first')).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
     expect(localStorage.getItem('quinque.solo')).toBe(saved);
     click(screen.getByLabelText('Bot 3'));
     click(button('Start'));
