@@ -14,6 +14,8 @@ import {
   sessionReducer,
   startSession,
   toSave,
+  viewBefore,
+  viewIfAsked,
 } from './store';
 
 const config: SoloConfig = { players: 3, first: 0, levels: ['medium', 'hard'] };
@@ -80,6 +82,35 @@ describe('session', () => {
       expect(s.windowOpen).toBe(false);
     }
     expect([1, 2]).toContain(s.state.winner);
+  });
+});
+
+describe('trying a turn again', () => {
+  it('shows each turn as it was, never the player’s own numbers', () => {
+    for (let seed = 0; seed < 10; seed++) {
+      const over = playOut(seed, config);
+      expect(over.state.phase).toBe('over');
+      expect(viewFor(over.state, HUMAN).myHand).not.toBeNull(); // known by the end of the game
+      let then = startSession(seed, config);
+      over.actions.forEach((action, i) => {
+        if (action.player === HUMAN) {
+          const view = viewBefore(over, i + 1);
+          expect(view).toEqual(viewFor(then.state, HUMAN));
+          expect(view.myHand).toBeNull();
+          if (action.type === 'ask') {
+            for (const move of legalMoves(view)) {
+              if (move.type !== 'ask')
+                continue;
+              const after = viewIfAsked(over, i + 1, move.question);
+              expect(after.myHand).toBeNull();
+              expect(after.clues[HUMAN]).toHaveLength((view.clues[HUMAN]?.length ?? 0) + 1);
+            }
+          }
+        }
+        then = act(then, action);
+      });
+      expect(then.state).toEqual(over.state);
+    }
   });
 });
 

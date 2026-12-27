@@ -62,7 +62,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/engine/{candidates,questions,bots,coach,deductions,table,rules,reviewScoring,reviewTable}.ts'],
+    files: ['src/engine/{candidates,questions,bots,coach,choices,deductions,table,rules,reviewScoring,reviewTable}.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [noGameState, noUi] }] },
   },
 );

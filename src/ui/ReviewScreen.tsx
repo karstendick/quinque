@@ -1,27 +1,47 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { Assist } from '../engine/coach';
 import type { Review, TurnReview } from '../engine/reviewScoring';
 import { color } from '../engine/tiles';
 import { CandidatesChart } from './CandidatesChart';
 import { ColorMark, TileFace } from './Tile';
-import { ASSIST_NAMES, bitsText, clueText, colorName, plural, questionText } from './text';
+import {
+  ASSIST_NAMES,
+  TINY,
+  bitsText,
+  clueText,
+  colorName,
+  luckText,
+  plural,
+  questionText,
+} from './text';
 
-/** Losses this small print as 0.00, so call them best. */
-const TINY = 0.005;
-
-function luckText(luck: number): string {
-  if (Math.abs(luck) < TINY)
-    return 'as expected';
-  return `${bitsText(Math.abs(luck))} ${luck > 0 ? 'more' : 'less'} than expected`;
+/** Solo games only. Without it, every best choice is shown and no turn can be tried again. */
+export interface ReviewRetry {
+  /** Moves whose best choice is no longer hidden. */
+  readonly bestShown: readonly number[];
+  showBest(moves: readonly number[]): void;
+  tryAgain(move: number): void;
+  /** The move the player has just come back from trying again. */
+  readonly returnedFrom: number | null;
 }
 
-function Turn({ turn }: { turn: TurnReview }) {
-  const { asked, revealed, bestColor, revealLoss } = turn;
+function Turn({ turn, retry }: { turn: TurnReview; retry: ReviewRetry | undefined }) {
+  const { round, move, asked, revealed, bestColor, revealLoss } = turn;
   const mine = color(revealed);
+  const moves = asked ? [move, asked.move] : [move];
+  const hidden = retry ? moves.filter((m) => !retry.bestShown.includes(m)) : [];
+
+  const card = useRef<HTMLLIElement>(null);
+  const returned = moves.some((m) => m === retry?.returnedFrom);
+  useEffect(() => {
+    if (returned)
+      card.current?.focus();
+  }, [returned]);
+
   return (
-    <li className="turn">
+    <li className="turn" ref={card} tabIndex={-1}>
       <h3>
-        Round {turn.round}
+        Round {round}
         {asked && (
           <span>
             {asked.before.toLocaleString('en')} → {plural(asked.after, 'hand')}
@@ -32,7 +52,9 @@ function Turn({ turn }: { turn: TurnReview }) {
         <dt>Revealed</dt>
         <dd>
           <TileFace tile={revealed} labelled />{' '}
-          {revealLoss < TINY ? (
+          {hidden.includes(move) ? (
+            colorName(mine)
+          ) : revealLoss < TINY ? (
             `${colorName(mine)}, the best color`
           ) : (
             <>
@@ -45,9 +67,11 @@ function Turn({ turn }: { turn: TurnReview }) {
         {asked ? (
           <dd>
             {questionText(asked.question)}, {bitsText(asked.bits)}
-            {asked.loss < TINY
-              ? ', the best question'
-              : `. Best was ${questionText(asked.best).toLowerCase()}, ${bitsText(asked.bestBits)}`}
+            {hidden.includes(asked.move)
+              ? ''
+              : asked.loss < TINY
+                ? ', the best question'
+                : `. Best was ${questionText(asked.best).toLowerCase()}, ${bitsText(asked.bestBits)}`}
           </dd>
         ) : (
           <dd>No question this turn</dd>
@@ -61,6 +85,38 @@ function Turn({ turn }: { turn: TurnReview }) {
           </>
         )}
       </dl>
+      {retry && (
+        <div className="turn-actions">
+          <button
+            type="button"
+            aria-label={`Try reveal again, round ${round}`}
+            onClick={() => retry.tryAgain(move)}
+          >
+            Try reveal again
+          </button>
+          {asked && (
+            <button
+              type="button"
+              aria-label={`Try question again, round ${round}`}
+              onClick={() => retry.tryAgain(asked.move)}
+            >
+              Try question again
+            </button>
+          )}
+          {hidden.length > 0 && (
+            <button
+              type="button"
+              aria-label={`Show best, round ${round}`}
+              onClick={() => {
+                retry.showBest(hidden);
+                card.current?.focus({ preventScroll: true }); // this button is about to go
+              }}
+            >
+              Show best
+            </button>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -85,6 +141,7 @@ export function ReviewScreen({
   names,
   result,
   maxAssist,
+  retry,
   children,
   onBack,
   onAgain,
@@ -93,6 +150,7 @@ export function ReviewScreen({
   names: readonly string[];
   result: string;
   maxAssist: Assist;
+  retry?: ReviewRetry;
   children?: ReactNode;
   onBack: () => void;
   onAgain: () => void;
@@ -121,11 +179,16 @@ export function ReviewScreen({
       {review.turns.length === 0 ? (
         <p>You had no turns to review.</p>
       ) : (
-        <ol className="turns">
-          {review.turns.map((t, i) => (
-            <Turn key={i} turn={t} />
-          ))}
-        </ol>
+        <>
+          {retry && (
+            <p>The best choices are hidden, so you can look for them yourself. Try a turn again, or show them.</p>
+          )}
+          <ol className="turns">
+            {review.turns.map((t, i) => (
+              <Turn key={i} turn={t} retry={retry} />
+            ))}
+          </ol>
+        </>
       )}
       <p className="hint-text">
         One bit is worth halving the hands you could have. Choices are judged on what they could be

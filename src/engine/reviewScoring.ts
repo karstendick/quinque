@@ -8,12 +8,15 @@ import type { Clue, Color, PlayerId, PlayerView, Question, Tile } from './types'
 
 export interface TurnReview {
   readonly round: number;
+  /** Which move of the game the reveal was, counted from 1. */
+  readonly move: number;
   readonly revealed: Tile;
   readonly bestColor: Color;
   /** Expected bits lost by revealing this color instead of the best one. */
   readonly revealLoss: number;
   /** Null if the turn ended in a wrong guess, or the game did, before a question. */
   readonly asked: {
+    readonly move: number;
     readonly question: Question;
     readonly clue: Clue;
     readonly bits: number;
@@ -102,6 +105,7 @@ export function reviewFrames(
       const advice = adviseReveal(candidatesFor(f.before), { ...f.before, toAct: me });
       turns.push({
         round,
+        move: i + 1,
         revealed,
         bestColor: must(advice[0]).color,
         revealLoss: must(advice.find((r) => r.color === color(revealed))).loss,
@@ -123,6 +127,7 @@ export function reviewFrames(
       turns[turns.length - 1] = {
         ...last(turns),
         asked: {
+          move: i + 1,
           question,
           clue,
           bits: mine.bits,
