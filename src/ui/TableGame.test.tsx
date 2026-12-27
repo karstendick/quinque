@@ -48,16 +48,20 @@ describe('table setup', () => {
     expect(button('Next')).toHaveProperty('disabled', true);
     click(screen.getByLabelText('Emma'));
     click(button('Next'));
-    for (const n of [46, 17, 23, 35, 29]) click(number(n));
+    for (const n of [46, 17, 23, 35, 29])
+      click(number(n));
     click(button('Next'));
     click(number(46)); // Emma's, so it cannot be picked again
-    for (const n of [14, 31, 43, 45]) click(number(n));
+    for (const n of [14, 31, 43, 45])
+      click(number(n));
     expect(button('Next')).toHaveProperty('disabled', true);
     click(number(57));
     click(button('Next'));
-    for (const c of ['blue', 'orange', 'pink', 'red', 'green']) click(button(new RegExp(`${c}$`)));
+    for (const c of ['blue', 'orange', 'pink', 'red', 'green'])
+      click(button(new RegExp(`${c}$`)));
     click(button('Next'));
-    for (const n of setup.pool) click(number(n));
+    for (const n of setup.pool)
+      click(number(n));
     click(button('Start'));
     expect(screen.getByText(/Emma’s turn/)).toBeTruthy();
     const saved = JSON.parse(localStorage.getItem('quinque.table')!) as TableSession;
@@ -154,7 +158,8 @@ describe('table review', () => {
     ]);
     expect(screen.getByRole('heading', { name: 'Raj won' })).toBeTruthy();
     expect(screen.getAllByText(/^at most/).length).toBeGreaterThan(0);
-    for (const n of [3, 20, 27, 39, 41]) click(number(n));
+    for (const n of [3, 20, 27, 39, 41])
+      click(number(n));
     expect(screen.queryByText(/^at most/)).toBeNull();
   });
 });

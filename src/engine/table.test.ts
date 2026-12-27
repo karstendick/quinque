@@ -94,7 +94,8 @@ describe('tableView', () => {
           events.map((e) => (e.type === 'theirQuestion' && !record ? { ...e, question: null } : e)),
         );
         for (const p of active(s)) {
-          if (p === me) continue;
+          if (p === me)
+            continue;
           const truth = candidatesFor(viewFor(s, p)).count;
           expect(opponentCandidates(view, p).count).toBeGreaterThanOrEqual(truth);
           if (record && s.wrongGuesses.length === 0) {
@@ -109,7 +110,8 @@ describe('tableView', () => {
     fc.assert(
       fc.property(arbGame, fc.nat(), (g, at) => {
         const { setup, events } = observe(playRandomly(g), seat(g));
-        if (events.length === 0) return;
+        if (events.length === 0)
+          return;
         const i = at % events.length;
         const without = events.toSpliced(i, 1);
         runTable(setup, without); // may report an error, must not throw or change the log
@@ -125,7 +127,8 @@ describe('tableView', () => {
       fc.property(arbGame, fc.nat(), (g, at) => {
         const { setup, events } = observe(playRandomly(g), seat(g));
         const reveals = events.flatMap((e, i) => (e.type === 'reveal' ? [i] : []));
-        if (reveals.length === 0) return;
+        if (reveals.length === 0)
+          return;
         const i = reveals[at % reveals.length]!;
         const e = events[i]!;
         const broken = events.with(i, { ...e, tile: setup.pool[0]! } as TableEvent);
@@ -145,19 +148,21 @@ describe('suspects', () => {
       fc.property(arbGame, (g) => {
         const { setup, events } = observe(playRandomly({ ...g, steps: 60 }, 0.02), seat(g));
         events.forEach((e, i) => {
-          if (e.type !== 'myClue') return;
+          if (e.type !== 'myClue')
+            return;
           const { clue } = e;
           const wrong =
             clue.kind === 'compare'
               ? [{ ...clue, same: !clue.same }]
               : clue.kind === 'categorize'
                 ? ([0, 1, 2, 3, 4, 5] as const)
-                    .filter((n) => n !== clue.notch)
-                    .map((notch) => ({ ...clue, notch }))
+                  .filter((n) => n !== clue.notch)
+                  .map((notch) => ({ ...clue, notch }))
                 : [];
           for (const w of wrong) {
             const log = events.with(i, { type: 'myClue', clue: w });
-            if (candidatesFor(tableView(setup, log)).count > 0) continue;
+            if (candidatesFor(tableView(setup, log)).count > 0)
+              continue;
             broken++;
             expect(suspects(setup, log)).toContain(i);
           }

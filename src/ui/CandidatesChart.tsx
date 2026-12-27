@@ -30,7 +30,8 @@ export function CandidatesChart({ review, names }: { review: Review; names: read
   const [at, setAt] = useState<number | null>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined')
+      return;
     const observer = new ResizeObserver(() => setWidth(Math.max(260, el.clientWidth)));
     observer.observe(el);
     return () => observer.disconnect();
@@ -54,7 +55,8 @@ export function CandidatesChart({ review, names }: { review: Review; names: read
   };
   const onKey = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
+    if (!step)
+      return;
     e.preventDefault();
     setAt((old) => Math.min(lastRound, Math.max(0, (old ?? (step > 0 ? -1 : lastRound + 1)) + step)));
   };

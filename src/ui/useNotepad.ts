@@ -41,7 +41,8 @@ export function useNotepad({
       setNotes({ ...notes, answers: writeNumber(notes.answers, view.myColors, n) });
     } else if (assist.level >= ASSIST.deductions && assist.crossed.has(n)) {
       const why = explain(view, n);
-      if (!why) return;
+      if (!why)
+        return;
       const text = reasonText(n, why, names, view.me);
       say(why.kind === 'clue' ? { text, clue: why.clue } : { text });
     } else {

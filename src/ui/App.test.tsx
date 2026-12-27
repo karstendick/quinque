@@ -238,7 +238,8 @@ describe('tutorial', () => {
     localStorage.clear();
     startGame();
     expect(screen.getByRole('dialog', { name: 'Find your five numbers' })).toBeTruthy();
-    for (let i = 0; i < 3; i++) click(button('Next'));
+    for (let i = 0; i < 3; i++)
+      click(button('Next'));
     click(button('Got it'));
     expect(screen.queryByRole('dialog')).toBeNull();
     cleanup();
@@ -260,7 +261,8 @@ describe('keyboard', () => {
     // Continue twice hands the turn to the player eventually; focus must never fall to the body.
     for (let i = 0; i < 3; i++) {
       const next = screen.queryByRole('button', { name: 'Continue' });
-      if (!next) break;
+      if (!next)
+        break;
       next.focus();
       click(next);
       expect(document.activeElement).not.toBe(document.body);

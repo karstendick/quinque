@@ -7,10 +7,13 @@ export function useAwake(): void {
     let done = false;
     const request = async () => {
       try {
-        if (document.visibilityState !== 'visible') return;
+        if (document.visibilityState !== 'visible')
+          return;
         const got = await navigator.wakeLock?.request('screen');
-        if (done) void got?.release();
-        else lock = got ?? null;
+        if (done)
+          void got?.release();
+        else
+          lock = got ?? null;
       } catch {
         // Refused, for example on low battery.
       }

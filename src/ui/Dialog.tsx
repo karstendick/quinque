@@ -15,12 +15,16 @@ export function Dialog({ title, onClose, children, actions }: DialogProps) {
     const el = ref.current;
     const before = document.activeElement;
     if (el && !el.open) {
-      if (typeof el.showModal === 'function') el.showModal();
-      else el.setAttribute('open', '');
+      if (typeof el.showModal === 'function')
+        el.showModal();
+      else
+        el.setAttribute('open', '');
     }
     return () => {
-      if (el?.open && typeof el.close === 'function') el.close();
-      if (before instanceof HTMLElement && before.isConnected) before.focus();
+      if (el?.open && typeof el.close === 'function')
+        el.close();
+      if (before instanceof HTMLElement && before.isConnected)
+        before.focus();
     };
   }, []);
   return (
@@ -32,7 +36,8 @@ export function Dialog({ title, onClose, children, actions }: DialogProps) {
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current)
+          onClose();
       }}
     >
       <div className="dialog-box">

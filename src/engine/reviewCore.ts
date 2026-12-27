@@ -68,7 +68,8 @@ export function roundNumbers(frames: readonly Frame[], first: PlayerId, players:
   return frames.map((f) => {
     if (f.type === 'reveal') {
       const at = (f.player - first + players) % players;
-      if (at <= seat) round++;
+      if (at <= seat)
+        round++;
       seat = at;
     }
     return round;
@@ -82,7 +83,8 @@ export function reviewFrames(
 ): Review {
   const { me } = start;
   const players = start.others.length + 1;
-  if (start.toAct === null) throw new Error('A review starts at the beginning of a game');
+  if (start.toAct === null)
+    throw new Error('A review starts at the beginning of a game');
   const rounds = roundNumbers(frames, start.toAct, players);
 
   const turns: TurnReview[] = [];
@@ -91,8 +93,10 @@ export function reviewFrames(
   frames.forEach((f, i) => {
     const round = must(rounds[i]);
     const stillIn = !f.after.eliminated.includes(me) && f.type !== 'declare';
-    if (!solved && stillIn && candidatesFor(f.after).count === 1) solved = { round, move: i + 1 };
-    if (f.player !== me) return;
+    if (!solved && stillIn && candidatesFor(f.after).count === 1)
+      solved = { round, move: i + 1 };
+    if (f.player !== me)
+      return;
     if (f.type === 'declare') {
       declared = { round, move: i + 1, right: f.after.winner === me };
     } else if (f.type === 'reveal') {
@@ -107,7 +111,8 @@ export function reviewFrames(
       });
     } else {
       const clue = last(must(f.after.clues[me]));
-      if (clue.kind === 'unknown') return;
+      if (clue.kind === 'unknown')
+        return;
       const question: Question =
         clue.kind === 'categorize'
           ? { kind: 'categorize', tile: clue.tile }
@@ -151,7 +156,9 @@ export function reviewFrames(
 /** Whether these could be the user's numbers, given everything in the log. */
 export function fitsTable(setup: TableSetup, events: readonly TableEvent[], hand: Hand): boolean {
   const { data } = candidatesFor(runTable(setup, events).view);
-  for (let i = 0; i < data.length; i += 5) if (hand.every((n, s) => data[i + s] === n)) return true;
+  for (let i = 0; i < data.length; i += 5)
+    if (hand.every((n, s) => data[i + s] === n))
+      return true;
   return false;
 }
 
@@ -180,7 +187,8 @@ export function reviewTable(
     before = after;
   }
   return reviewFrames(frames, start, (view, p, moves) => {
-    if (p === setup.me) return { count: candidatesFor(view).count, exact: true };
+    if (p === setup.me)
+      return { count: candidatesFor(view).count, exact: true };
     const recorded = log
       .slice(0, moves)
       .every((e) => e.type !== 'theirQuestion' || e.player !== p || e.question !== null);

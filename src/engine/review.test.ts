@@ -26,7 +26,8 @@ function playHard(seed: number, config: GameConfig, patience = 0) {
     for (let i = 0; i < n && !next; i++) {
       const p = ((s.toAct! + i) % n) as PlayerId;
       const ready = readyDeclaration(viewFor(s, p));
-      if (ready && (p !== 0 || waited++ >= patience)) next = ready;
+      if (ready && (p !== 0 || waited++ >= patience))
+        next = ready;
     }
     next ??= chooseMove(viewFor(s, s.toAct!), 'hard', rng);
     s = apply(s, next!);
@@ -46,7 +47,8 @@ describe('review', () => {
         if (final.winner === 0) {
           expect(r.declared).toMatchObject({ right: true });
           expect(r.declared!.move).toBe(r.solved!.move + 1);
-        } else expect(r.declared).toBeNull();
+        } else
+          expect(r.declared).toBeNull();
       }),
       { numRuns: 25 },
     );
@@ -58,7 +60,8 @@ describe('review', () => {
       const config = { players: 2, first: 0 } as const;
       const { actions, final } = playHard(i, config, 1);
       const r = reviewGame(i, config, actions, 0);
-      if (final.winner !== 0) continue;
+      if (final.winner !== 0)
+        continue;
       waited++;
       expect(r.declared!.move).toBeGreaterThan(r.solved!.move + 1);
     }
@@ -77,7 +80,8 @@ describe('review', () => {
         );
         for (const t of r.turns) {
           expect(t.revealLoss).toBeGreaterThanOrEqual(0);
-          if (!t.asked) continue;
+          if (!t.asked)
+            continue;
           expect(t.asked.loss).toBeGreaterThanOrEqual(0);
           expect(t.asked.after).toBeLessThanOrEqual(t.asked.before);
           expect(t.asked.after).toBeGreaterThan(0);
@@ -85,8 +89,10 @@ describe('review', () => {
         // The last point on the chart is the final position.
         const s = last(states);
         last(r.rounds).forEach((point, p) => {
-          if (s.eliminated.includes(p as PlayerId)) expect(point).toBeNull();
-          else expect(point!.count).toBe(candidatesFor(viewFor(s, p as PlayerId)).count);
+          if (s.eliminated.includes(p as PlayerId))
+            expect(point).toBeNull();
+          else
+            expect(point!.count).toBe(candidatesFor(viewFor(s, p as PlayerId)).count);
         });
         r.turns.forEach((t, i) => expect(t.round).toBe(i + 1)); // one turn per round
       }),
@@ -109,8 +115,10 @@ describe('review', () => {
         };
         const events = actions.map((a, i): TableEvent => {
           const after = states[i + 1]!;
-          if (a.type === 'reveal') return { ...a, tile: last(after.pool) };
-          if (a.type === 'declare') throw new Error('unexpected');
+          if (a.type === 'reveal')
+            return { ...a, tile: last(after.pool) };
+          if (a.type === 'declare')
+            throw new Error('unexpected');
           return a.player === 0
             ? { type: 'myClue', clue: last(after.clues[0]!) }
             : { type: 'theirQuestion', player: a.player, tile: a.question.tile, question: a.question };

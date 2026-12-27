@@ -246,10 +246,13 @@ export function EditEventDialog({
   const [same, setSame] = useState<boolean | null>(clue?.kind === 'compare' ? clue.same : null);
 
   const build = (): TableEvent | null => {
-    if (event.type === 'reveal') return { type: 'reveal', player, tile };
+    if (event.type === 'reveal')
+      return { type: 'reveal', player, tile };
     if (event.type === 'theirQuestion') {
-      if (kind === 'unknown') return { ...event, tile, question: null };
-      if (kind === 'categorize') return { ...event, tile, question: { kind, tile } };
+      if (kind === 'unknown')
+        return { ...event, tile, question: null };
+      if (kind === 'categorize')
+        return { ...event, tile, question: { kind, tile } };
       return slot === null ? null : { ...event, tile, question: { kind, tile, slot } };
     }
     if (kind === 'categorize') {

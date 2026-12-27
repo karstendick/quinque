@@ -6,7 +6,8 @@ import './ui/styles.css';
 
 document.title = APP_NAME;
 const root = document.getElementById('root');
-if (!root) throw new Error('index.html has no #root');
+if (!root)
+  throw new Error('index.html has no #root');
 createRoot(root).render(
   <StrictMode>
     <App />
