@@ -3,6 +3,7 @@ import { checkDeclaration, isPlaying } from '../engine/rules';
 import { color } from '../engine/tiles';
 import type { Hand, PlayerId, Question, Slot, Tile } from '../engine/types';
 import { Board, type CellState } from './Board';
+import { CopyDealLink } from './CopyDealLink';
 import { Dialog } from './Dialog';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
@@ -42,7 +43,7 @@ export function Game({
   settings: Settings;
   onSettings: (change: Partial<Settings>) => void;
   onLeave: () => void;
-  onAgain: (seed: string) => void;
+  onAgain: (seed: number | null) => void;
 }) {
   const { view, names, log, notes } = game;
   const [open, setOpen] = useState<Open>(null);
@@ -258,7 +259,7 @@ export function Game({
             </button>
           </>
         ) : over ? (
-          <button type="button" className="primary" onClick={() => onAgain('')}>
+          <button type="button" className="primary" onClick={() => onAgain(null)}>
             Play again
           </button>
         ) : (
@@ -268,7 +269,7 @@ export function Game({
                 Finish without me
               </button>
             )}
-            <button type="button" onClick={() => onAgain('')}>
+            <button type="button" onClick={() => onAgain(null)}>
               New game
             </button>
           </>
@@ -323,14 +324,12 @@ export function Game({
           }
         >
           <SettingsForm settings={settings} onChange={onSettings} />
-          <p>
-            Seed: <code>{game.seed}</code>{' '}
-            {over && (
-              <button type="button" className="link" onClick={() => onAgain(game.seed)}>
-                Play this deal again
-              </button>
-            )}
-          </p>
+          <CopyDealLink deal={{ seed: game.seed, bots: (names.length - 1) as 1 | 2 | 3 }} />
+          {over && (
+            <button type="button" className="link" onClick={() => onAgain(game.seed)}>
+              Play this deal again
+            </button>
+          )}
         </Dialog>
       )}
       {open?.kind === 'confirm' && draft && (

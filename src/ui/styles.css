@@ -262,6 +262,22 @@ button.link {
   flex: 1;
 }
 
+.copy-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.copy-link input {
+  flex: 1 1 100%;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
 /* Dialogs */
 dialog {
   border: 0;

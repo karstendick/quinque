@@ -30,11 +30,13 @@ interface Tally {
 }
 
 const MAX_ROUNDS = 13;
+/** Keeps the bots' generators apart from the deals', which use seeds from 0. */
+const BOT_SEEDS = 1_000_000_000;
 
 /** The round in which seat 0 is down to one candidate, or null if that never happens. */
 function solveRound(seed: number, job: Job): number | null {
-  const rng = makeRng(`bots:${seed}`);
-  let s = newGame(`bench:${seed}`, { players: job.players, first: 0 });
+  const rng = makeRng(BOT_SEEDS + seed);
+  let s = newGame(seed, { players: job.players, first: 0 });
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     for (let p = 0; p < job.players; p++) {
       for (let step = 0; step < 2; step++) {
@@ -50,8 +52,8 @@ function solveRound(seed: number, job: Job): number | null {
 }
 
 function winner(seed: number, job: Job): PlayerId {
-  const rng = makeRng(`bots:${seed}`);
-  let s = newGame(`bench:${seed}`, {
+  const rng = makeRng(BOT_SEEDS + seed);
+  let s = newGame(seed, {
     players: job.players,
     first: (seed % job.players) as PlayerId,
   });

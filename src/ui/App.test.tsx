@@ -4,17 +4,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const cell = (n: number) => document.querySelector<HTMLElement>(`[data-tile="${n}"]`)!;
 const click = (el: HTMLElement) => fireEvent.click(el);
 
-function startGame(first = 'You', seed = 'ui-test') {
+/** Starts from a shared link, so the deal is always the same. */
+function startGame(first = 'You') {
+  window.location.hash = '#deal=11&bots=1';
   render(<App />);
-  click(button('Play against bots'));
   click(screen.getByLabelText(first));
-  fireEvent.change(screen.getByLabelText(/Seed/), { target: { value: seed } });
   click(button('Start'));
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '';
+});
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -36,6 +40,38 @@ describe('setup', () => {
   });
 });
 
+describe('shared deals', () => {
+  it('open Setup without replacing a saved game until the player starts', () => {
+    startGame();
+    const saved = localStorage.getItem('quinque.solo');
+    cleanup();
+    window.location.hash = '#deal=99&bots=3';
+    render(<App />);
+    expect(window.location.hash).toBe('');
+    expect(screen.getByText(/particular deal, for 3 bots/)).toBeTruthy();
+    expect(button('Choose who goes first')).toHaveProperty('disabled', true);
+    expect(localStorage.getItem('quinque.solo')).toBe(saved);
+    click(screen.getByLabelText('Bot 3'));
+    click(button('Start'));
+    expect(JSON.parse(localStorage.getItem('quinque.solo')!)).toMatchObject({
+      seed: 99,
+      config: { players: 4, first: 3 },
+    });
+  });
+  it('say so when the link is damaged', () => {
+    window.location.hash = '#deal=oops';
+    render(<App />);
+    expect(screen.getByText(/incomplete or damaged/)).toBeTruthy();
+  });
+  it('can be copied from the menu, by hand if the browser refuses', async () => {
+    startGame();
+    click(button('Menu'));
+    click(button('Copy link to this deal')); // jsdom has no clipboard
+    const link = (await screen.findByLabelText('Link to this deal')) as HTMLInputElement;
+    expect(link.value).toMatch(/#deal=11&bots=1$/);
+  });
+});
+
 describe('a solo game', () => {
   it('reveals, asks and waits for Continue', () => {
     startGame();
@@ -53,12 +89,12 @@ describe('a solo game', () => {
 
   it('crosses out numbers and resumes with them', () => {
     startGame();
-    click(button(/^33,/));
+    click(cell(33));
     click(button(/^Reveal red/));
     cleanup();
     render(<App />);
     click(button(/Resume/));
-    expect(button(/^33,.*crossed out by you/)).toBeTruthy();
+    expect(cell(33).getAttribute('aria-label')).toMatch(/crossed out by you/);
     expect(within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button')).toHaveLength(6);
   });
 
@@ -88,7 +124,7 @@ describe('a solo game', () => {
 
     // Editing notes does not stretch the pause, and the next one is full length.
     act(() => void vi.advanceTimersByTime(3_000));
-    click(button(/^33,/));
+    click(cell(33));
     act(() => void vi.advanceTimersByTime(1_900));
     expect(poolSize()).toBe(6);
     act(() => void vi.advanceTimersByTime(200));

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Game } from './Game';
 import { Setup, type SetupDefaults } from './Setup';
 import { Start } from './Start';
+import { type Deal, takeDeal } from './dealLink';
 import { useSettings } from './settings';
 import { useSoloGame } from './store';
 
@@ -11,9 +12,28 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('start');
   const [settings, updateSettings] = useSettings();
   const solo = useSoloGame();
-  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: '' });
+  const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: null });
+  const [badLink, setBadLink] = useState(false);
 
-  const setUp = (seed: string) => {
+  // A shared deal, in the link that opened the app or one followed while it is open.
+  useEffect(() => {
+    const open = () => {
+      const deal: Deal | null | 'bad' = takeDeal();
+      if (deal === null) return;
+      setBadLink(deal === 'bad');
+      if (deal === 'bad') {
+        setScreen('start');
+        return;
+      }
+      setDefaults({ levels: Array(deal.bots).fill('medium'), seed: deal.seed });
+      setScreen('setup');
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
+
+  const setUp = (seed: number | null) => {
     setDefaults({ levels: solo.game?.config.levels ?? ['medium'], seed });
     setScreen('setup');
   };
@@ -32,6 +52,7 @@ export function App() {
   if (screen === 'setup') {
     return (
       <Setup
+        key={defaults.seed}
         defaults={defaults}
         replacing={!!solo.summary && !solo.summary.over}
         settings={settings}
@@ -48,7 +69,8 @@ export function App() {
     <Start
       summary={solo.summary}
       discarded={solo.discarded}
-      onNew={() => setUp('')}
+      badLink={badLink}
+      onNew={() => setUp(null)}
       onResume={() => setScreen('game')}
     />
   );
