@@ -24,14 +24,17 @@ export type Assist = (typeof ASSIST)[keyof typeof ASSIST];
 /** The numbers that still fit each slot, ascending. */
 export function numbersBySlot(c: Candidates): Tile[][] {
   const seen = SLOTS.map(() => new Set<Tile>());
-  for (let i = 0; i < c.data.length; i++) seen[i % 5]!.add(c.data[i]!);
+  for (let i = 0; i < c.data.length; i++)
+    seen[i % 5]!.add(c.data[i]!);
   return seen.map((s) => [...s].sort((a, b) => a - b));
 }
 
 /** Numbers the app crosses out at an assist level. */
 export function autoCrossed(view: PlayerView, level: Assist, c: Candidates): Set<Tile> {
-  if (level === ASSIST.off) return new Set();
-  if (level === ASSIST.bookkeeping) return visibleTiles(view);
+  if (level === ASSIST.off)
+    return new Set();
+  if (level === ASSIST.bookkeeping)
+    return visibleTiles(view);
   const possible = new Set(numbersBySlot(c).flat());
   return new Set(ALL_TILES.filter((n) => !possible.has(n)));
 }
@@ -55,17 +58,23 @@ const contains = (c: Candidates, n: Tile): boolean => c.data.includes(n);
 
 /** Why a number cannot be in the viewer's hand, or null if it still can. */
 export function explain(view: PlayerView, n: Tile): Reason | null {
-  if (view.pool.includes(n)) return { kind: 'pool' };
+  if (view.pool.includes(n))
+    return { kind: 'pool' };
   const holder = view.others.find((o) => o.hand.includes(n));
-  if (holder) return { kind: 'stand', player: holder.id };
+  if (holder)
+    return { kind: 'stand', player: holder.id };
   const user = playerIds(4).find((p) => view.clues[p]?.some((c) => c.tile === n));
-  if (user !== undefined) return { kind: 'used', player: user };
+  if (user !== undefined)
+    return { kind: 'used', player: user };
   const guess = view.wrongGuesses.find((g) => g.player !== view.me && g.numbers.includes(n));
-  if (guess) return { kind: 'guess', player: guess.player };
+  if (guess)
+    return { kind: 'guess', player: guess.player };
 
-  if (contains(candidatesFor(view), n)) return null;
+  if (contains(candidatesFor(view), n))
+    return null;
   const out = excludedTiles(view);
-  if (!contains(enumerateHands(view.myColors, out, []), n)) return { kind: 'order' };
+  if (!contains(enumerateHands(view.myColors, out, []), n))
+    return { kind: 'order' };
   const clue = (view.clues[view.me] ?? []).find(
     (one) => !contains(enumerateHands(view.myColors, out, [one]), n),
   );
@@ -93,7 +102,8 @@ export function rateQuestions(c: Candidates, pool: readonly Tile[]): RatedQuesti
   let rank = 1;
   return scored.map((q, i) => {
     const before = scored[i - 1];
-    if (before && q.bits < before.bits - EPSILON) rank = i + 1;
+    if (before && q.bits < before.bits - EPSILON)
+      rank = i + 1;
     return { ...q, rank, of: scored.length };
   });
 }

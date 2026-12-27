@@ -54,8 +54,10 @@ function writeNumber(
 }
 
 function DeclareAdvice({ fitting, fits }: { fitting: number; fits: boolean }) {
-  if (!fits) return <p className="notice">These numbers do not fit what you know.</p>;
-  if (fitting === 1) return null;
+  if (!fits)
+    return <p className="notice">These numbers do not fit what you know.</p>;
+  if (fitting === 1)
+    return null;
   return <p className="notice">{plural(fitting, 'hand')} still fit, and this is one of them.</p>;
 }
 
@@ -122,7 +124,8 @@ export function Game({
   // Restarts on each move, not when the player edits their notes.
   const moves = log.length;
   useEffect(() => {
-    if (!clock) return;
+    if (!clock)
+      return;
     const id = setTimeout(() => latestStep.current(), settings.pauseSeconds * 1000);
     return () => clearTimeout(id);
   }, [clock, moves, settings.pauseSeconds]);
@@ -130,7 +133,8 @@ export function Game({
   // Once the player is out, the bots play on quickly if asked to.
   const autoplay = game.finishing && !over && !upright;
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay)
+      return;
     const id = setTimeout(step, FINISH_MS);
     return () => clearTimeout(id);
   }, [autoplay, step]);
@@ -144,12 +148,14 @@ export function Game({
     setError(null);
   };
   const review = () => {
-    if (!draft) return;
+    if (!draft)
+      return;
     const problem = draft.includes(null)
       ? 'Fill in all five tiles first.'
       : (checkDeclaration(view, draft)?.message ?? null);
     setError(problem);
-    if (!problem) setOpen({ kind: 'confirm' });
+    if (!problem)
+      setOpen({ kind: 'confirm' });
   };
 
   const checkNotes = () => {
@@ -193,29 +199,40 @@ export function Game({
 
   const status = (): string => {
     const { winner, toAct } = view;
-    if (winner !== null) return winner === view.me ? 'You win!' : `${names[winner]} wins.`;
-    if (toAct === null) return '';
-    if (error) return error;
-    if (draft) return 'Tap your five numbers on the board.';
-    if (!playing) return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
+    if (winner !== null)
+      return winner === view.me ? 'You win!' : `${names[winner]} wins.`;
+    if (toAct === null)
+      return '';
+    if (error)
+      return error;
+    if (draft)
+      return 'Tap your five numbers on the board.';
+    if (!playing)
+      return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
     if (question) {
       return rated
         ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
         : `${questionText(question)}?`;
     }
-    if (remark) return remark.text;
-    if (assist.onlyHand) return `Only one hand fits. ${last?.text ?? ''}`;
-    if (tile !== null) return `Use ${tile}: tap a notch or one of your tiles.`;
+    if (remark)
+      return remark.text;
+    if (assist.onlyHand)
+      return `Only one hand fits. ${last?.text ?? ''}`;
+    if (tile !== null)
+      return `Use ${tile}: tap a notch or one of your tiles.`;
     if (asking) {
       const top = hinting ? assist.questions[0] : undefined;
       return top
         ? `${last?.text ?? ''} Try: ${questionText(top.question).toLowerCase()}.`
         : `${last?.text ?? ''} Pick a pool tile.`;
     }
-    if (waiting) return last?.text ?? `${names[toAct]} goes first.`;
-    if (writing !== null) return 'Tap a number to write it on your stand.';
+    if (waiting)
+      return last?.text ?? `${names[toAct]} goes first.`;
+    if (writing !== null)
+      return 'Tap a number to write it on your stand.';
     const best = hinting ? assist.reveals[0] : undefined;
-    if (canReveal && best) return `Your turn. Try revealing ${colorName(best.color)}.`;
+    if (canReveal && best)
+      return `Your turn. Try revealing ${colorName(best.color)}.`;
     return canReveal ? 'Your turn. Reveal a color.' : turnText(names, toAct);
   };
 
@@ -223,7 +240,8 @@ export function Game({
     <main
       className="play"
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || open) return;
+        if (e.key !== 'Escape' || open)
+          return;
         clearSelection();
         setWriting(null);
         closeDeclare();
@@ -270,9 +288,12 @@ export function Game({
         activeSlot={tile === null && !draft ? writing : null}
         onNotch={() => (tile !== null ? setTarget('notch') : setOpen({ kind: 'clues' }))}
         onSlot={(s) => {
-          if (tile !== null) setTarget(s);
-          else if (!draft && !view.myHand) setWriting(writing === s ? null : s);
-          else setOpen({ kind: 'clues' });
+          if (tile !== null)
+            setTarget(s);
+          else if (!draft && !view.myHand)
+            setWriting(writing === s ? null : s);
+          else
+            setOpen({ kind: 'clues' });
         }}
       />
 
@@ -474,7 +495,8 @@ export function Game({
                 className="primary"
                 onClick={() => {
                   const hand = completeHand(draft);
-                  if (hand) game.declare(hand);
+                  if (hand)
+                    game.declare(hand);
                   setOpen(null);
                   setDraft(null);
                 }}

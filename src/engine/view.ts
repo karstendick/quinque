@@ -6,7 +6,8 @@ import type { PlayerId, PlayerView } from './types';
 /** Everything one player may know, and nothing else. */
 export function viewFor(state: GameState, me: PlayerId): PlayerView {
   const hand = state.hands[me];
-  if (!hand) throw new Error(`No player ${me}`);
+  if (!hand)
+    throw new Error(`No player ${me}`);
   const showMine = state.phase === 'over' || state.eliminated.includes(me);
   return {
     me,

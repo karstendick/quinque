@@ -20,7 +20,8 @@ export function dealUrl({ seed, players }: Deal, base = window.location.href): s
 export function parseDeal(hash: string): Deal | null | 'bad' {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const seedText = params.get('deal');
-  if (seedText === null) return null;
+  if (seedText === null)
+    return null;
   const seed = /^\d+$/.test(seedText) ? Number(seedText) : NaN;
   const players = PLAYER_COUNTS.find((n) => String(n - 1) === params.get('bots'));
   return isSeed(seed) && players ? { seed, players } : 'bad';

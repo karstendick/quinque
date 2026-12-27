@@ -48,7 +48,8 @@ export function clueText(c: Clue): string {
 
 export function clueLogText(name: string, c: Clue): string {
   const verb = c.kind === 'categorize' ? 'categorized' : c.kind === 'compare' ? 'compared' : 'used';
-  if (c.kind === 'unknown') return `${name} ${verb} ${c.tile}.`;
+  if (c.kind === 'unknown')
+    return `${name} ${verb} ${c.tile}.`;
   return `${name} ${verb} ${c.tile}: ${clueText(c)}.`;
 }
 
