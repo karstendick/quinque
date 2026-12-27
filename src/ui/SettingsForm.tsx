@@ -33,6 +33,27 @@ export function AssistChoice({
   );
 }
 
+export function AppearanceChoice({
+  settings,
+  onChange,
+}: {
+  settings: Settings;
+  onChange: (change: Partial<Settings>) => void;
+}) {
+  return (
+    <Choice
+      legend="Appearance"
+      value={settings.appearance}
+      onChange={(appearance) => onChange({ appearance })}
+      options={[
+        { value: 'device', label: 'Same as device' },
+        { value: 'light', label: 'Light' },
+        { value: 'dark', label: 'Dark' },
+      ]}
+    />
+  );
+}
+
 export function SettingsForm({
   settings,
   onChange,

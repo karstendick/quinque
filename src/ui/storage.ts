@@ -1,11 +1,14 @@
+/** The settings' key, before storageKey(). index.html also reads them, before the app loads. */
+export const SETTINGS_KEY = 'quinque.settings';
+
 /** localStorage that never throws: it may be full, blocked or missing. */
 
 /**
  * A branch preview shares its domain, and so its storage, with the live site. Each preview adds
- * its own name to every key, so it can't read or replace a real saved game.
+ * its own name to every key, so it can't read or replace a real saved game. vite.config.ts passes
+ * `preview` itself, since import.meta.env is only there in the app.
  */
-function storageKey(key: string): string {
-  const preview = import.meta.env.VITE_PREVIEW;
+export function storageKey(key: string, preview = import.meta.env.VITE_PREVIEW): string {
   return preview ? `preview.${preview}.${key}` : key;
 }
 

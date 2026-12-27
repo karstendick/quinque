@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readJson, removeKey, writeJson } from './storage';
+import { readJson, removeKey, storageKey, writeJson } from './storage';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -30,4 +30,12 @@ it('keeps each preview apart from the live site and from other previews', () => 
   expect(readJson('quinque.solo')).toBe('game in one');
   vi.stubEnv('VITE_PREVIEW', '');
   expect(readJson('quinque.solo')).toBe('live game');
+});
+
+it('gives vite.config.ts the same keys as the app uses', () => {
+  writeJson('quinque.settings', 'live');
+  expect(localStorage.getItem(storageKey('quinque.settings', ''))).toBe('"live"');
+  vi.stubEnv('VITE_PREVIEW', 'one');
+  writeJson('quinque.settings', 'one');
+  expect(localStorage.getItem(storageKey('quinque.settings', 'one'))).toBe('"one"');
 });
