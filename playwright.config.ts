@@ -64,6 +64,11 @@ export default defineConfig<PhoneOptions>({
     layoutOnly(iPhone('iPhone 17 Pro Max')),
     layoutOnly(duo('iPhone Duo closed', { width: 594, height: 368 }, { width: 382, height: 580 })),
     layoutOnly(duo('iPhone Duo open', { width: 951, height: 585 }, { width: 669, height: 867 })),
+    {
+      // The one phone that can be played on upright.
+      ...duo('iPhone Duo open, upright', { width: 669, height: 867 }, { width: 669, height: 867 }),
+      testMatch: /layout\.spec\.ts/,
+    },
   ],
   // The production build, so the offline test is realistic. Never someone else's server, which
   // could be serving another branch.
