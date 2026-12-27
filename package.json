@@ -44,5 +44,9 @@
     "workbox-build": {
       "glob": "^14.0.9"
     }
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
   }
 }

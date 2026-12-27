@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
 import { ASSIST, type Assist } from '../engine/coach';
-import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
+import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
 import { must } from '../engine/must';
 import type { Review } from '../engine/reviewScoring';
 import { reviewSolo } from '../engine/reviewSolo';
@@ -215,6 +215,16 @@ export function randomSeed(): number {
   return must(crypto.getRandomValues(new Uint32Array(1))[0]);
 }
 
+/** The game as it stood just before a move, counted from 1. */
+const stateBefore = (s: Session, move: number): GameState =>
+  replay(s.seed, s.config, s.actions.slice(0, move - 1));
+
+export const viewBefore = (s: Session, move: number): PlayerView =>
+  viewFor(stateBefore(s, move), HUMAN);
+
+export const viewIfAsked = (s: Session, move: number, question: Question): PlayerView =>
+  viewFor(apply(stateBefore(s, move), { type: 'ask', player: HUMAN, question }), HUMAN);
+
 // Hook -----------------------------------------------------------------------------------------
 
 export interface SavedSummary {
@@ -244,12 +254,19 @@ export interface SoloGame {
   readonly maxAssist: Assist;
   /** Replays the game so far and scores the human's choices. */
   review(): Review;
+  /** What the human saw just before a move, counted from 1 as in the review. */
+  viewBefore(move: number): PlayerView;
+  /** What the human would have seen after asking this at that move. The game does not change. */
+  viewIfAsked(move: number, question: Question): PlayerView;
 }
 
 export interface SoloStore {
   readonly game: SoloGame | null;
   readonly summary: SavedSummary | null;
   readonly discarded: boolean;
+  /** Moves whose best choice the review shows. Forgotten when a new game starts. */
+  readonly bestShown: readonly number[];
+  showBest(moves: readonly number[]): void;
   start(seed: number, config: SoloConfig): void;
 }
 
@@ -258,6 +275,7 @@ export function useSoloGame(): SoloStore {
   const [session, dispatch] = useReducer(sessionReducer, initial.session);
   // The bots' own generator, unrelated to the deal.
   const [rng] = useState(() => makeRng(randomSeed()));
+  const [bestShown, setBestShown] = useState<readonly number[]>([]);
 
   useEffect(() => {
     if (session)
@@ -297,6 +315,8 @@ export function useSoloGame(): SoloStore {
       recordAssist: (level) => dispatch({ type: 'assist', level }),
       maxAssist: session.maxAssist,
       review: () => reviewSolo(session.seed, session.config, session.actions, HUMAN),
+      viewBefore: (move) => viewBefore(session, move),
+      viewIfAsked: (move, question) => viewIfAsked(session, move, question),
     };
   }, [session, step, rng]);
 
@@ -308,6 +328,11 @@ export function useSoloGame(): SoloStore {
       over: session.state.phase === 'over',
     },
     discarded: initial.discarded,
-    start: (seed, config) => dispatch({ type: 'load', session: startSession(seed, config) }),
+    bestShown,
+    showBest: (moves) => setBestShown((shown) => [...shown, ...moves]),
+    start: (seed, config) => {
+      setBestShown([]);
+      dispatch({ type: 'load', session: startSession(seed, config) });
+    },
   };
 }

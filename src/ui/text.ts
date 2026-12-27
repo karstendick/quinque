@@ -92,6 +92,15 @@ export const ASSIST_HINTS: Readonly<Record<Assist, string>> = {
 
 export const bitsText = (bits: number): string => `${bits.toFixed(2)} bits`;
 
+/** Differences this small print as 0.00, so call them equal. */
+export const TINY = 0.005;
+
+export function luckText(luck: number): string {
+  if (Math.abs(luck) < TINY)
+    return 'as expected';
+  return `${bitsText(Math.abs(luck))} ${luck > 0 ? 'more' : 'less'} than expected`;
+}
+
 /** Sizes of each answer: notches 0 to 5, or same and different. */
 export const splitText = (q: ScoredQuestion): string =>
   q.question.kind === 'categorize'

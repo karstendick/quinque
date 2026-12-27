@@ -93,6 +93,7 @@ src/engine/
   coach.ts          deductions, explanations, hints
   deductions.ts     smallest clue sets, missed deductions
   table.ts          physical-game log to PlayerView
+  choices.ts        score one position's choices, for trying a turn again
   reviewScoring.ts  score a finished game from one player's views
   reviewSolo.ts     replay a solo game for scoring
   reviewTable.ts    replay a physical game for scoring
@@ -286,6 +287,17 @@ Also show:
 - The highest assist level used
 
 Judge choices on expected bits, never on how lucky the answer was. Show the actual reduction separately, labeled as luck.
+
+### Trying a turn again
+
+After a solo game, the player can go back to any reveal or question of theirs from the review and choose again.
+
+- Until then, each turn hides its best color and best question, and doesn't say whether the player's own choice was the best. One tap shows both. Trying a choice again shows the best for that choice. Once shown, they stay shown until a new game starts or the app is reloaded.
+- Show the position exactly as it was, from the `PlayerView` of that moment, so it never contains the player's own numbers. Cross out numbers as at Deductions, whatever the assist level. The player's notes from that turn are not saved, so the notepad starts blank, and marks made there are not kept.
+- Choosing works as it does in a game. Then compare the first choice, the new one and the best, in bits. For a question, also show the answer it would have had and the hands left, with luck labeled as in the review.
+- The player can try again as often as they like. It is always a single choice, with no playing on, and the finished game and its review do not change.
+
+The companion's review has no retry, so it shows every best choice at once.
 
 ## Table companion
 

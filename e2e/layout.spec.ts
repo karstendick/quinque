@@ -6,6 +6,7 @@ import {
   continueToYourTurn,
   expect,
   expectToFit,
+  poolTiles,
   startSolo,
   test,
 } from './helpers';
@@ -95,4 +96,36 @@ test('the game fits while a nudge helps, step by step', async ({ page }) => {
     await expectToFit(page);
   }
   await expect(status).toContainText('together rule out');
+});
+
+test('a turn tried again from the review fits', async ({ page }) => {
+  const fits = () => expectToFit(page);
+  await startSolo(page, { bots: 3 }); // the most racks, so the least room for the rest
+  await button(page, /^Reveal red/).click();
+  await expect(poolTiles(page)).toHaveCount(6);
+  await askQuestion(page, { poolTile: 0 }, 'Ask');
+  await expect(poolTiles(page)).toHaveCount(5);
+
+  // A possible but wrong guess, which lets the player leave for the review.
+  await button(page, 'Declare').click();
+  for (const n of [4, 8, 16, 27, 30])
+    await boardNumber(page, n).click();
+  await button(page, 'Confirm').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Declare' }).click();
+  await button(page, 'Go to review').click();
+
+  await button(page, 'Try reveal again, round 1').click();
+  await fits();
+  await button(page, 'Back to review').click();
+
+  await button(page, 'Try question again, round 1').click();
+  await expect(poolTiles(page)).toHaveCount(6);
+  await fits();
+  await boardNumber(page, 1).click(); // says why a number is ruled out
+  await fits();
+  await askQuestion(page, { poolTile: 1, sameDotsAsTile: 2 }, 'Ask', fits);
+  const comparison = page.getByRole('dialog', { name: 'How it compares' });
+  await expect(comparison).toBeVisible();
+  await comparison.getByRole('button', { name: 'Try again' }).click();
+  await fits();
 });
