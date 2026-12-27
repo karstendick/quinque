@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { TurnChoice } from '../engine/choices';
-import { ASSIST } from '../engine/coach';
-import type { Notch, PlayerId, PlayerView } from '../engine/types';
+import { ASSIST, wronglyCrossed } from '../engine/coach';
+import { checkDeclaration } from '../engine/rules';
+import { SLOTS, completeHand } from '../engine/tiles';
+import type { Hand, Notch, PlayerId, PlayerView, Tile } from '../engine/types';
 import { Board } from './Board';
 import { CluesDialog } from './CluesDialog';
 import { OpponentDialog, Opponents } from './Opponents';
@@ -9,7 +11,7 @@ import { PoolRow } from './PoolRow';
 import { QuestionChoice } from './QuestionChoice';
 import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
-import { EMPTY_NOTES, NO_ANSWERS } from './notes';
+import { EMPTY_NOTES } from './notes';
 import { nameOf, pickText, plural, questionText } from './text';
 import { useAssist } from './useAssist';
 import { useFocusFallback } from './useFocus';
@@ -22,9 +24,23 @@ type Open =
   | { kind: 'clues'; notch: Notch | null } // null for all of them
   | null;
 
+export type PositionTask =
+  /** Reveal a color or ask a question, whichever the position calls for. */
+  | { readonly kind: 'choose'; readonly onChoose: (choice: TurnChoice) => void }
+  /** Name all five numbers, crossing out by hand as at Bookkeeping. */
+  | {
+    readonly kind: 'name';
+    /** Null until the player is done. From then on, tapping a number says why it is out. */
+    readonly answer: Hand | null;
+    readonly onName: (hand: Hand) => void;
+    readonly onMenu: () => void;
+    /** The buttons that replace Check and Answer once the player is done. */
+    readonly afterwards: ReactNode;
+  };
+
 /**
- * One position, laid out like a game, with one choice to make: a color to reveal or a question
- * to ask, whichever the position calls for. Nothing here says how good a choice is.
+ * One position, laid out like a game, with one task. Nothing here says how good a choice is, or
+ * what the answer is before the player is done.
  */
 export function PositionScreen({
   view,
@@ -32,7 +48,7 @@ export function PositionScreen({
   title,
   leaveText,
   onLeave,
-  onChoose,
+  task,
   children,
 }: {
   view: PlayerView;
@@ -40,8 +56,8 @@ export function PositionScreen({
   title: string;
   leaveText: string;
   onLeave: () => void;
-  onChoose: (choice: TurnChoice) => void;
-  /** Shown over the position, such as a dialog about the choice just made. */
+  task: PositionTask;
+  /** Shown over the position, such as a dialog about what the player just did. */
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState<Open>(null);
@@ -49,10 +65,17 @@ export function PositionScreen({
   const upright = useUpright();
   useLandscapeRequest();
 
-  const asking = view.phase === 'ask';
-  const assist = useAssist(view, ASSIST.deductions);
+  const choosing = task.kind === 'choose' ? task : null;
+  const naming = task.kind === 'name' ? task : null;
+  const answer = naming?.answer ?? null;
+  const asking = choosing !== null && view.phase === 'ask';
+  const assist = useAssist(
+    view,
+    choosing || answer ? ASSIST.deductions : ASSIST.bookkeeping,
+  );
   const notepad = useNotepad({ view, names, assist, notes, setNotes, moment: view });
-  const { remark } = notepad;
+  const { remark, writing, setWriting } = notepad;
+  const numbers = answer ?? notes.answers; // empty while choosing, which never writes any
   const pick = useQuestionPick(view, asking);
   const { tile, question } = pick;
 
@@ -61,6 +84,33 @@ export function PositionScreen({
   const statusRef = useRef<HTMLParagraphElement>(null);
   useFocusFallback(statusRef, children);
 
+  const tapNumber = (n: Tile) => {
+    if (!answer || assist.crossed.has(n))
+      notepad.tap(n);
+  };
+  // Only how many, since a number that is still possible here is one of the answers.
+  const checkNotes = () => {
+    const wrong = wronglyCrossed(notes.crossed, assist.candidates).length;
+    notepad.say({
+      text:
+        wrong === 0
+          ? 'Nothing you crossed out is still possible.'
+          : `${plural(wrong, 'number')} you crossed out ${wrong === 1 ? 'is' : 'are'} still possible.`,
+    });
+  };
+  const confirm = () => {
+    const hand = completeHand(notes.answers);
+    const problem = hand
+      ? checkDeclaration(view, notes.answers)?.message
+      : 'Fill in all five tiles first.';
+    if (problem)
+      notepad.say({ text: problem });
+    else if (hand) {
+      setWriting(null);
+      naming?.onName(hand);
+    }
+  };
+
   const status = (): string => {
     if (question)
       return `${questionText(question)}?`;
@@ -68,6 +118,12 @@ export function PositionScreen({
       return remark.text;
     if (tile !== null)
       return pickText(tile, pick.kind);
+    if (answer)
+      return 'Tap a crossed-out number to see why.';
+    if (writing !== null)
+      return 'Tap your five numbers on the board.';
+    if (naming)
+      return `${title}. Only one hand fits. Which?`;
     return `${title}. ${asking ? 'Pick a pool tile.' : 'Reveal a color.'}`;
   };
 
@@ -75,8 +131,10 @@ export function PositionScreen({
     <main
       className="play"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !open)
-          pick.cancel();
+        if (e.key !== 'Escape' || open)
+          return;
+        pick.cancel();
+        setWriting(null);
       }}
     >
       <h1 ref={heading} className="sr-only" tabIndex={-1}>
@@ -88,16 +146,31 @@ export function PositionScreen({
         selected={tile}
         newest={asking ? (view.pool.at(-1) ?? null) : null}
         canPick={asking}
-        canReveal={!asking}
+        canReveal={choosing !== null && !asking}
         onPick={(n) => {
           notepad.say(null);
           pick.pickTile(n);
         }}
-        onReveal={(color) => onChoose({ type: 'reveal', color })}
-      />
+        onReveal={(color) => choosing?.onChoose({ type: 'reveal', color })}
+      >
+        {naming && (
+          <button
+            type="button"
+            className="icon-button menu"
+            aria-label="Menu"
+            onClick={() => {
+              setWriting(null);
+              naming.onMenu();
+            }}
+          >
+            ☰
+          </button>
+        )}
+      </PoolRow>
       <Stand
         colors={view.myColors}
-        numbers={NO_ANSWERS}
+        numbers={numbers}
+        known={answer !== null}
         clues={view.clues[view.me] ?? []}
         fits={assist.fits}
         highlight={remark?.clue ?? null}
@@ -106,42 +179,75 @@ export function PositionScreen({
         target={question?.kind === 'compare' ? question.slot : null}
         onNotch={(notch) => setOpen({ kind: 'clues', notch })}
         onSlot={(slot) => {
-          if (tile === null)
-            setOpen({ kind: 'clues', notch: null });
-          else
+          if (tile !== null)
             pick.chooseSlot(slot);
+          else if (naming && !answer && writing === null)
+            setWriting(slot);
+          else
+            setOpen({ kind: 'clues', notch: null });
         }}
       />
       <Board
-        label="Notepad: tap to cross out"
-        cell={(n) => notepad.cell(n, NO_ANSWERS)}
-        onTap={notepad.tap}
+        label={writing !== null ? 'Choose numbers' : 'Notepad: tap to cross out'}
+        mode={writing !== null ? 'pick' : 'cross'}
+        cell={(n) => notepad.cell(n, numbers)}
+        onTap={tapNumber}
       />
       <aside className="side">
         <p ref={statusRef} tabIndex={-1} className="status">
           {status()}
         </p>
-        {!question && (
+        {choosing && !question && (
           <p className="remaining">{plural(assist.candidates.count, 'hand')} left</p>
         )}
         {tile !== null && (
           <QuestionChoice tile={tile} value={pick.kind} onChange={pick.chooseKind} />
         )}
-        {question && (
+        {choosing && question && (
           <button
             type="button"
             className="primary"
             onClick={() => {
               pick.clear();
-              onChoose({ type: 'ask', question });
+              choosing.onChoose({ type: 'ask', question });
             }}
           >
             Ask
           </button>
         )}
-        <button type="button" onClick={onLeave}>
-          {leaveText}
-        </button>
+        {choosing && (
+          <button type="button" onClick={onLeave}>
+            {leaveText}
+          </button>
+        )}
+        {naming && answer && naming.afterwards}
+        {naming && !answer && writing === null && (
+          <div className="side-row">
+            <button type="button" aria-label="Check my notes" onClick={checkNotes}>
+              Check
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                notepad.say(null);
+                setWriting(SLOTS.find((slot) => notes.answers[slot] === null) ?? 0);
+              }}
+            >
+              Answer
+            </button>
+          </div>
+        )}
+        {writing !== null && (
+          <>
+            <button type="button" className="primary" onClick={confirm}>
+              Confirm
+            </button>
+            <button type="button" onClick={() => setWriting(null)}>
+              Back to notes
+            </button>
+          </>
+        )}
       </aside>
       <p className="sr-only" role="status" aria-live="polite">
         {(tile !== null || remark) && status()}

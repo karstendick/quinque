@@ -16,6 +16,7 @@ export function Start({
   badLink,
   onNew,
   onResume,
+  onPuzzles,
   onTable,
   onResumeTable,
   onReview,
@@ -25,11 +26,13 @@ export function Start({
   onSettings: (change: Partial<Settings>) => void;
   summary: SavedSummary | null;
   discarded: boolean;
-  badLink: boolean;
+  /** What a damaged link was to. */
+  badLink: 'deal' | 'puzzle' | null;
   onNew: () => void;
   onResume: () => void;
   /** Opponents in an unfinished table game, if there is one. */
   tablePlayers: readonly string[] | null;
+  onPuzzles: () => void;
   onTable: () => void;
   onResumeTable: () => void;
   onReview: () => void;
@@ -57,7 +60,7 @@ export function Start({
       )}
       {badLink && (
         <p className="notice" role="status">
-          That link to a deal is incomplete or damaged.
+          That link to a {badLink} is incomplete or damaged.
         </p>
       )}
       <div className="start-actions">
@@ -78,6 +81,9 @@ export function Start({
             <small>with {tablePlayers.join(', ')}</small>
           </button>
         )}
+        <button type="button" onClick={onPuzzles}>
+          Puzzles
+        </button>
         <button type="button" onClick={onTable}>
           Help me at the table
         </button>

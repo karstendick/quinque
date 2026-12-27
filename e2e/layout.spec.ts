@@ -76,3 +76,31 @@ test('a turn tried again from the review fits', async ({ page }) => {
   await comparison.getByRole('button', { name: 'Try again' }).click();
   await fits();
 });
+
+test('a puzzle fits', async ({ page }) => {
+  const fits = () => expectToFit(page);
+  const status = page.locator('.status');
+  // Three bots, six tiles in the pool and 33 clues, about as full as a puzzle gets.
+  await page.goto('/#puzzle=hand&seed=618');
+  await expect(poolTiles(page)).toHaveCount(6);
+  await fits();
+  await boardNumber(page, 5).click();
+  await button(page, 'Check my notes').click();
+  await expect(status).toHaveText('1 number you crossed out is still possible.');
+  await fits();
+
+  await button(page, 'Answer').click();
+  await fits();
+  await button(page, 'Confirm').click();
+  await expect(status).toHaveText('Fill in all five tiles first.');
+  await fits();
+  for (const n of [5, 7, 9, 23, 51])
+    await boardNumber(page, n).click();
+  await fits();
+  await button(page, 'Confirm').click();
+  await button(page, 'Back to the board').click();
+  await fits();
+  await boardNumber(page, 60).click(); // says why it is ruled out
+  await expect(status).toHaveText(/60/);
+  await fits();
+});

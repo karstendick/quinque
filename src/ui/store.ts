@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
+import { candidatesFor } from '../engine/candidates';
 import type { Assist } from '../engine/coach';
 import { type GameConfig, type GameState, apply, newGame, replay } from '../engine/game';
 import { must } from '../engine/must';
 import type { Review } from '../engine/reviewScoring';
 import { reviewSolo } from '../engine/reviewSolo';
-import { type Rng, isSeed, makeRng } from '../engine/rng';
+import { MAX_SEED, type Rng, isSeed, makeRng, pick, randomInt } from '../engine/rng';
 import { RuleError, turnOrder } from '../engine/rules';
-import { playerIds } from '../engine/tiles';
+import { PLAYER_COUNTS, playerIds } from '../engine/tiles';
 import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
@@ -222,6 +223,31 @@ export const viewBefore = (s: Session, move: number): PlayerView =>
 
 export const viewIfAsked = (s: Session, move: number, question: Question): PlayerView =>
   viewFor(apply(stateBefore(s, move), { type: 'ask', player: HUMAN, question }), HUMAN);
+
+/**
+ * What the human sees in a "Name your hand" puzzle. Easy bots play every seat and nobody declares,
+ * until only one hand fits the human's clues. Seeds are shared in links, so the same seed must
+ * always give the same position.
+ */
+export function handPuzzleView(seed: number): PlayerView {
+  const rng = makeRng(seed);
+  const players = pick(rng, PLAYER_COUNTS);
+  let state = newGame(randomInt(rng, MAX_SEED), { players, first: 'random' });
+  for (;;) {
+    const view = viewFor(state, HUMAN);
+    const candidates = candidatesFor(view);
+    if (candidates.count === 1)
+      return { ...view, toAct: null }; // nobody takes turns in a puzzle
+    const { toAct } = state;
+    const move =
+      toAct === HUMAN
+        ? chooseMove(view, 'easy', rng, candidates)
+        : toAct !== null && chooseMove(viewFor(state, toAct), 'easy', rng);
+    if (!move)
+      throw new Error('One hand is left by the time the supply runs out');
+    state = apply(state, move);
+  }
+}
 
 // Hook -----------------------------------------------------------------------------------------
 
