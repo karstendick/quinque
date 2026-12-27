@@ -143,3 +143,60 @@ describe('a solo game', () => {
     expect(poolSize()).toBe(5);
   });
 });
+
+describe('assist', () => {
+  const setLevel = (assist: number) =>
+    localStorage.setItem('quinque.settings', JSON.stringify({ assist }));
+  const ruledOut = () => screen.queryAllByRole('button', { name: /ruled out/ }).length;
+
+  it('marks nothing at Off and offers no help', () => {
+    setLevel(0);
+    startGame();
+    expect(ruledOut()).toBe(0);
+    expect(screen.queryByRole('button', { name: 'Check my notes' })).toBeNull();
+  });
+
+  it('crosses out visible numbers at Bookkeeping, the default', () => {
+    startGame();
+    expect(ruledOut()).toBe(10); // one bot's stand and the pool
+    expect(screen.queryByText(/hands left/)).toBeNull();
+  });
+
+  it('keeps the player’s marks when the level is lowered', () => {
+    setLevel(2);
+    startGame();
+    const open = screen
+      .getAllByRole('button', { name: /, \d dots?$/ })
+      .find((b) => b.classList.contains('cell'))!;
+    click(open);
+    click(button('Check my notes'));
+    expect(open.getAttribute('aria-label')).toMatch(/still possible/);
+    click(button('Menu'));
+    click(screen.getByLabelText('Off'));
+    expect(ruledOut()).toBe(0);
+    expect(open.getAttribute('aria-label')).toMatch(/crossed out by you/);
+  });
+
+  it('explains an automatic mark at Deductions', () => {
+    setLevel(2);
+    startGame();
+    expect(screen.getByText(/hands left/)).toBeTruthy();
+    const pool = within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button')[0]!;
+    const n = pool.getAttribute('aria-label')!.split(',')[0]!;
+    click(button(new RegExp(`^${n},.*ruled out`)));
+    expect(screen.getByText(`${n} is in the pool.`)).toBeTruthy();
+  });
+
+  it('suggests a reveal and a question at Coach, then rates the choice', () => {
+    setLevel(3);
+    startGame();
+    expect(screen.queryByRole('button', { name: /suggested/ })).toBeNull();
+    click(button('Hint'));
+    click(button('Close'));
+    click(button(/suggested/));
+    click(button('Hint'));
+    click(screen.getAllByRole('button', { name: 'Choose' })[0]!);
+    expect(screen.getByText(/bits, 1st of 36\. Splits/)).toBeTruthy();
+    expect(button('Ask')).toBeTruthy();
+  });
+});

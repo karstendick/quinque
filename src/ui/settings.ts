@@ -1,13 +1,21 @@
 import { useCallback, useState } from 'react';
+import type { Assist } from '../engine/coach';
 import { isRecord } from './parse';
 import { readJson, writeJson } from './storage';
 
 export interface Settings {
   readonly pacing: 'relaxed' | 'live';
   readonly pauseSeconds: number;
+  readonly assist: Assist;
+  readonly alwaysHint: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { pacing: 'relaxed', pauseSeconds: 5 };
+export const DEFAULT_SETTINGS: Settings = {
+  pacing: 'relaxed',
+  pauseSeconds: 5,
+  assist: 1,
+  alwaysHint: false,
+};
 export const PAUSE_RANGE = { min: 2, max: 20 } as const;
 
 const KEY = 'quinque.settings';
@@ -21,6 +29,8 @@ export function parseSettings(raw: unknown): Settings {
       seconds >= PAUSE_RANGE.min && seconds <= PAUSE_RANGE.max
         ? seconds
         : DEFAULT_SETTINGS.pauseSeconds,
+    assist: ([0, 1, 2, 3] as const).find((a) => a === r.assist) ?? DEFAULT_SETTINGS.assist,
+    alwaysHint: r.alwaysHint === true,
   };
 }
 

@@ -1,3 +1,4 @@
+import { ASSIST, type Assist } from '../engine/coach';
 import { ALL_TILES, COLORS, PLAYER_COUNTS, SLOTS, isTile, playerIds, toHand } from '../engine/tiles';
 import type { Action, Color, Hand, PlayerCount, PlayerId, Question, Tile } from '../engine/types';
 
@@ -30,6 +31,10 @@ export const parseTile = (x: unknown): Tile => parseOption(ALL_TILES, x);
 export const parseColor = (x: unknown): Color => parseOption(COLORS, x);
 export const parsePlayer = (x: unknown): PlayerId => parseOption(playerIds(4), x);
 export const parsePlayerCount = (x: unknown): PlayerCount => parseOption(PLAYER_COUNTS, x);
+
+/** An assist level, or Off if it is not one. */
+export const parseAssist = (x: unknown): Assist =>
+  Object.values(ASSIST).find((level) => level === x) ?? ASSIST.off;
 
 export function parseHand(x: unknown): Hand {
   const numbers = parseList(x);

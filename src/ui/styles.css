@@ -262,6 +262,50 @@ button.link {
   flex: 1;
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -8px 0 12px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+}
+.advice {
+  padding: 0;
+  list-style: none;
+}
+.advice li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+ul.advice li {
+  justify-content: flex-start;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+}
+.color-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 0.35em;
+  background: var(--c);
+  color: var(--ink);
+  vertical-align: middle;
+}
+.color-mark .pips {
+  height: 0.75em;
+}
 .copy-link {
   display: flex;
   flex-wrap: wrap;
@@ -542,6 +586,11 @@ dialog::backdrop {
   background: var(--c);
   color: var(--ink);
 }
+.fit-text {
+  font-size: calc(13 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+}
 .slot-face .pips {
   height: calc(16 * var(--u));
   opacity: 0.6;
@@ -624,6 +673,12 @@ dialog::backdrop {
     linear-gradient(to top right, transparent 47%, var(--text) 47% 53%, transparent 53%),
     color-mix(in srgb, var(--bg) 62%, transparent);
 }
+.cell.flagged .tile {
+  outline: calc(3 * var(--u)) dashed var(--danger);
+}
+.play .pile.best {
+  border: calc(3 * var(--u)) solid var(--accent);
+}
 .cell.picked .tile {
   outline: calc(3 * var(--u)) solid var(--text);
   outline-offset: calc(-3 * var(--u));
@@ -650,6 +705,18 @@ dialog::backdrop {
   margin: 0;
   overflow-y: auto;
   line-height: 1.25;
+}
+.side-row {
+  display: flex;
+  gap: calc(4 * var(--u));
+}
+.side-row button {
+  flex: 1;
+  min-width: 0;
+}
+.remaining {
+  margin: 0;
+  color: var(--muted);
 }
 .status.error {
   color: var(--danger);

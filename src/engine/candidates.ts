@@ -12,7 +12,7 @@ export function handAt(c: Candidates, i: number): Hand {
   return toHand([...c.data.subarray(i * 5, i * 5 + 5)]);
 }
 
-export function hasCandidate(c: Candidates, hand: readonly Tile[]): boolean {
+export function hasCandidate(c: Candidates, hand: readonly (Tile | null)[]): boolean {
   for (let i = 0; i < c.data.length; i += 5) {
     let same = true;
     for (let s = 0; s < 5; s++)

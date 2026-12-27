@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { ASSIST, adviseDeclaration, explain, sameQuestion, wronglyCrossed } from '../engine/coach';
 import { checkDeclaration, isPlaying } from '../engine/rules';
 import { color, completeHand } from '../engine/tiles';
-import type { PlayerId, Question, Slot, Tile } from '../engine/types';
+import type { Clue, PlayerId, Question, Slot, Tile } from '../engine/types';
 import { Board, type CellState } from './Board';
 import { CopyDealLink } from './CopyDealLink';
 import { Dialog } from './Dialog';
+import { HintDialog } from './HintDialog';
 import { OpponentDialog, Opponents } from './Opponents';
 import { PoolRow } from './PoolRow';
 import { SettingsForm } from './SettingsForm';
@@ -12,13 +14,32 @@ import { Stand } from './Stand';
 import { TurnPrompt } from './TurnPrompt';
 import type { Settings } from './settings';
 import type { SoloGame } from './store';
-import { clueText, questionText, turnText } from './text';
+import {
+  bitsText,
+  clueText,
+  colorName,
+  ordinal,
+  plural,
+  questionText,
+  reasonText,
+  splitText,
+  turnText,
+} from './text';
+import { useAssist } from './useAssist';
 import { useLandscapeRequest, useUpright } from './usePlayShell';
 
 type Open =
   | { kind: 'opponent'; id: PlayerId }
-  | { kind: 'log' | 'menu' | 'clues' | 'confirm' }
+  | { kind: 'log' | 'menu' | 'clues' | 'confirm' | 'hint' }
   | null;
+
+/** Something the app says in answer to a tap, until the next move. */
+interface Remark {
+  at: number; // log length when it was said
+  text: string;
+  clue?: Clue;
+  flagged?: readonly Tile[];
+}
 
 const FINISH_MS = 500;
 
@@ -30,6 +51,14 @@ function writeNumber(
 ): (Tile | null)[] {
   const slot = colors.indexOf(color(n));
   return answers.map((old, i) => (i === slot ? (old === n ? null : n) : old));
+}
+
+function DeclareAdvice({ fitting, fits }: { fitting: number; fits: boolean }) {
+  if (!fits)
+    return <p className="notice">These numbers do not fit what you know.</p>;
+  if (fitting === 1)
+    return null;
+  return <p className="notice">{plural(fitting, 'hand')} still fit, and this is one of them.</p>;
 }
 
 export function Game({
@@ -52,8 +81,17 @@ export function Game({
   const [writing, setWriting] = useState<Slot | null>(null);
   const [draft, setDraft] = useState<readonly (Tile | null)[] | null>(null); // while declaring
   const [error, setError] = useState<string | null>(null);
+  const [saying, setRemark] = useState<Remark | null>(null);
+  const [hintAt, setHintAt] = useState(-1); // log length when a hint was last opened
   const upright = useUpright();
   useLandscapeRequest();
+
+  const assist = useAssist(view, settings.assist);
+  const { onlyHand } = assist;
+  const { recordAssist } = game;
+  useEffect(() => recordAssist(settings.assist), [recordAssist, settings.assist]);
+  const remark = saying?.at === log.length ? saying : null;
+  const say = (r: Omit<Remark, 'at'>) => setRemark({ ...r, at: log.length });
 
   const playing = isPlaying(view);
   const over = view.phase === 'over';
@@ -70,6 +108,10 @@ export function Game({
         : { kind: 'compare', tile, slot: target };
   const last = log[log.length - 1];
   const newest = view.phase === 'ask' ? (view.pool.at(-1) ?? null) : null;
+
+  const coaching = settings.assist === ASSIST.coach && playing;
+  const hinting = coaching && (settings.alwaysHint || hintAt === log.length);
+  const rated = question && assist.questions.find((q) => sameQuestion(q.question, question));
 
   // Live pacing: move on by itself after a pause, the same length whatever the bots know.
   const live = settings.pacing === 'live' && playing && game.windowOpen;
@@ -116,12 +158,30 @@ export function Game({
       setOpen({ kind: 'confirm' });
   };
 
+  const checkNotes = () => {
+    const flagged = wronglyCrossed(notes.crossed, assist.candidates);
+    say({
+      flagged,
+      text:
+        flagged.length === 0
+          ? 'Nothing you crossed out is still possible.'
+          : `Still possible: ${flagged.join(', ')}.`,
+    });
+  };
+
   const tapNumber = (n: Tile) => {
+    setRemark(null);
     if (draft) {
       setError(null);
       setDraft(writeNumber(draft, view.myColors, n));
     } else if (writing !== null) {
       game.setNotes({ ...notes, answers: writeNumber(notes.answers, view.myColors, n) });
+    } else if (settings.assist >= ASSIST.deductions && assist.crossed.has(n)) {
+      const why = explain(view, n);
+      if (why) {
+        const clue = why.kind === 'clue' ? { clue: why.clue } : {};
+        say({ text: reasonText(n, why, names, view.me), ...clue });
+      }
     } else {
       const crossed = notes.crossed.includes(n)
         ? notes.crossed.filter((x) => x !== n)
@@ -132,6 +192,8 @@ export function Game({
   const answers = view.myHand ?? draft ?? notes.answers;
   const cell = (n: Tile): CellState => ({
     crossed: notes.crossed.includes(n),
+    auto: assist.crossed.has(n),
+    flagged: remark?.flagged?.includes(n) ?? false,
     picked: answers.includes(n),
   });
 
@@ -147,16 +209,30 @@ export function Game({
       return 'Tap your five numbers on the board.';
     if (!playing)
       return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
-    if (question)
-      return `${questionText(question)}?`;
+    if (question) {
+      return rated
+        ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
+        : `${questionText(question)}?`;
+    }
+    if (remark)
+      return remark.text;
+    if (assist.onlyHand)
+      return `Only one hand fits. ${last?.text ?? ''}`;
     if (tile !== null)
       return `Use ${tile}: tap a notch or one of your tiles.`;
-    if (asking)
-      return `${last?.text ?? ''} Pick a pool tile.`;
+    if (asking) {
+      const top = hinting ? assist.questions[0] : undefined;
+      return top
+        ? `${last?.text ?? ''} Try: ${questionText(top.question).toLowerCase()}.`
+        : `${last?.text ?? ''} Pick a pool tile.`;
+    }
     if (waiting)
       return last?.text ?? `${names[toAct]} goes first.`;
     if (writing !== null)
       return 'Tap a number to write it on your stand.';
+    const best = hinting ? assist.reveals[0] : undefined;
+    if (canReveal && best)
+      return `Your turn. Try revealing ${colorName(best.color)}.`;
     return canReveal ? 'Your turn. Reveal a color.' : turnText(names, toAct);
   };
 
@@ -179,6 +255,7 @@ export function Game({
         newest={newest}
         canPick={asking}
         canReveal={canReveal}
+        bestColor={hinting && canReveal ? (assist.reveals[0]?.color ?? null) : null}
         onPick={(n) => {
           setWriting(null);
           setTarget(null);
@@ -204,6 +281,8 @@ export function Game({
         numbers={answers}
         known={!!view.myHand}
         clues={view.clues[view.me] ?? []}
+        fits={assist.fits}
+        highlight={remark?.clue ?? null}
         targeting={tile !== null}
         target={target}
         activeSlot={tile === null && !draft ? writing : null}
@@ -229,6 +308,9 @@ export function Game({
         <p className={`status ${error ? 'error' : ''}`} role={error ? 'alert' : undefined}>
           {status()}
         </p>
+        {assist.fits && !question && !draft && (
+          <p className="remaining">{plural(assist.candidates.count, 'hand')} left</p>
+        )}
         {clock && (
           <span
             key={log.length}
@@ -265,16 +347,42 @@ export function Game({
                 Continue
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                clearSelection();
-                setWriting(null);
-                setDraft(notes.answers);
-              }}
-            >
-              Declare
-            </button>
+            <div className="side-row">
+              {onlyHand && !onlyHand.every((n, i) => n === notes.answers[i]) ? (
+                <button
+                  type="button"
+                  onClick={() => game.setNotes({ ...notes, answers: onlyHand })}
+                >
+                  Fill in
+                </button>
+              ) : coaching ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHintAt(log.length);
+                    setOpen({ kind: 'hint' });
+                  }}
+                >
+                  Hint
+                </button>
+              ) : (
+                settings.assist >= ASSIST.bookkeeping && (
+                  <button type="button" aria-label="Check my notes" onClick={checkNotes}>
+                    Check
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearSelection();
+                  setWriting(null);
+                  setDraft(notes.answers);
+                }}
+              >
+                Declare
+              </button>
+            </div>
           </>
         ) : over ? (
           <button type="button" className="primary" onClick={() => onAgain(null)}>
@@ -316,6 +424,18 @@ export function Game({
           </ol>
         </Dialog>
       )}
+      {open?.kind === 'hint' && (
+        <HintDialog
+          assist={assist}
+          onClose={() => setOpen(null)}
+          onUse={(q) => {
+            setOpen(null);
+            setWriting(null);
+            setSelected(q.tile);
+            setTarget(q.kind === 'compare' ? q.slot : 'notch');
+          }}
+        />
+      )}
       {open?.kind === 'log' && (
         <Dialog title="Log" onClose={() => setOpen(null)}>
           {log.length === 0 && <p>Nothing has happened yet.</p>}
@@ -335,6 +455,17 @@ export function Game({
               <button type="button" onClick={onLeave}>
                 Leave (your game is saved)
               </button>
+              {playing && settings.assist >= ASSIST.bookkeeping && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    checkNotes();
+                    setOpen(null);
+                  }}
+                >
+                  Check my notes
+                </button>
+              )}
               <button type="button" onClick={() => setOpen({ kind: 'log' })}>
                 Log
               </button>
@@ -376,6 +507,9 @@ export function Game({
           }
         >
           <p className="declare-numbers">{draft.join('  ')}</p>
+          {settings.assist >= ASSIST.deductions && (
+            <DeclareAdvice {...adviseDeclaration(assist.candidates, draft)} />
+          )}
           <p>You get one guess per game. If any number is wrong, you are out.</p>
         </Dialog>
       )}

@@ -7,6 +7,8 @@ export interface StandProps {
   colors: Five<Color>;
   numbers: readonly (Tile | null)[];
   clues: readonly Clue[];
+  /** Numbers that still fit each slot, shown while a slot is empty. */
+  fits?: readonly (readonly Tile[])[] | null;
   /** Whether the numbers are known facts rather than the player's own notes. */
   known?: boolean;
   /** Set while a pool tile is selected: slots and notches become question targets. */
@@ -58,7 +60,9 @@ export function Stand(p: StandProps) {
     const number = p.numbers[s] ?? null;
     const clues = p.clues.filter((k) => k.kind === 'compare' && k.slot === s);
     const what = number === null ? 'no number written' : `${p.known ? '' : 'you wrote '}${number}`;
-    const label = [`Tile ${s + 1}, ${colorName(c)}, ${what}`, ...clues.map(clueText)].join('; ');
+    const fits = number === null ? p.fits?.[s] : undefined;
+    const fitText = !fits ? '' : fits.length <= 2 ? fits.join(' ') : `${fits.length} fit`;
+    const label = [`Tile ${s + 1}, ${colorName(c)}, ${what}`, ...(fits ? [`fits ${fits.join(', ')}`] : []), ...clues.map(clueText)].join('; ');
     return (
       <button
         key={`s${s}`}
@@ -69,7 +73,14 @@ export function Stand(p: StandProps) {
         onClick={() => p.onSlot?.(s)}
       >
         <span className={`slot-face c${c} ${p.known ? 'known' : ''}`}>
-          {number === null ? <Pips color={c} count={1} /> : <span className="tile-number">{number}</span>}
+          {number === null ? (
+            <>
+              <Pips color={c} count={1} />
+              {fits && <span className="fit-text">{fitText}</span>}
+            </>
+          ) : (
+            <span className="tile-number">{number}</span>
+          )}
         </span>
         {clues.length > 0 && <Chips clues={clues} max={2} highlight={p.highlight} />}
       </button>

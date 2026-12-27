@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
+import type { Assist } from '../engine/coach';
 import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
 import { must } from '../engine/must';
 import { type Rng, isSeed, makeRng } from '../engine/rng';
@@ -9,6 +10,7 @@ import type { Action, Color, Hand, PlayerId, PlayerView, Question, Tile } from '
 import { viewFor } from '../engine/view';
 import {
   parseAction,
+  parseAssist,
   parseList,
   parseOption,
   parsePlayerCount,
@@ -46,7 +48,7 @@ export interface Session {
   readonly config: SoloConfig;
   readonly actions: readonly Action[];
   readonly notes: Notes;
-  readonly maxAssist: number; // highest assist level used so far, 0 = off
+  readonly maxAssist: Assist; // highest assist level used so far, 0 = off
   readonly state: GameState;
   readonly log: readonly LogEntry[];
   /** The human's chance to declare before anything else happens. */
@@ -61,7 +63,7 @@ export type SessionAction =
   | { type: 'close-window' }
   | { type: 'finish' }
   | { type: 'notes'; notes: Notes }
-  | { type: 'assist'; level: number };
+  | { type: 'assist'; level: Assist };
 
 const humanIsIn = (s: GameState): boolean => s.phase !== 'over' && !s.eliminated.includes(HUMAN);
 
@@ -82,7 +84,7 @@ function describe(action: Action, after: GameState): LogEntry {
   };
 }
 
-export function startSession(seed: number, config: SoloConfig, maxAssist = 0): Session {
+export function startSession(seed: number, config: SoloConfig, maxAssist: Assist = 0): Session {
   const state = newGame(seed, config);
   return {
     seed,
@@ -130,7 +132,7 @@ export function sessionReducer(s: Session | null, a: SessionAction): Session | n
     case 'notes':
       return { ...s, notes: a.notes };
     case 'assist':
-      return a.level > s.maxAssist ? { ...s, maxAssist: a.level } : s;
+      return a.level > s.maxAssist && s.state.phase !== 'over' ? { ...s, maxAssist: a.level } : s;
   }
 }
 
@@ -162,7 +164,7 @@ interface SavedGame {
   config: SoloConfig;
   actions: readonly Action[];
   notes: Notes;
-  maxAssist: number;
+  maxAssist: Assist;
 }
 
 export const toSave = (s: Session): SavedGame => ({
@@ -202,7 +204,7 @@ export function fromSave(raw: unknown): Session {
     throw new Error('Unknown save version');
   if (!isSeed(r.seed))
     throw new Error('Unreadable seed');
-  const start = startSession(r.seed, parseConfig(r.config), Number(r.maxAssist) || 0);
+  const start = startSession(r.seed, parseConfig(r.config), parseAssist(r.maxAssist));
   const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
   return { ...s, notes: parseNotes(r.notes) };
 }
@@ -249,6 +251,8 @@ export interface SoloGame {
   declare(numbers: Hand): void;
   finish(): void;
   setNotes(notes: Notes): void;
+  /** Records that this assist level was used. */
+  recordAssist(level: Assist): void;
 }
 
 export interface SoloStore {
@@ -299,6 +303,7 @@ export function useSoloGame(): SoloStore {
       declare: (numbers) => act({ type: 'declare', player: HUMAN, numbers }),
       finish: () => dispatch({ type: 'finish' }),
       setNotes: (notes) => dispatch({ type: 'notes', notes }),
+      recordAssist: (level) => dispatch({ type: 'assist', level }),
     };
   }, [session, step, rng]);
 
