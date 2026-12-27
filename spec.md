@@ -91,6 +91,7 @@ src/engine/
   questions.ts      scoring questions and reveals
   bots.ts           chooseAction(view, level, rng)
   coach.ts          deductions, explanations, hints
+  deductions.ts     smallest clue sets, missed deductions
   table.ts          physical-game log to PlayerView
   reviewScoring.ts  score a finished game from one player's views
   reviewSolo.ts     replay a solo game for scoring
