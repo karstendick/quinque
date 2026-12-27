@@ -69,7 +69,8 @@ export function checkSetup(s: TableSetup): string | null {
   return twice === undefined ? null : `${twice} has been entered twice.`;
 }
 
-interface Fold {
+/** The table as the log is replayed. `step` updates it one entry at a time. */
+interface TableState {
   pool: Tile[];
   clues: Clue[][];
   phase: Phase;
@@ -79,7 +80,7 @@ interface Fold {
   winner: PlayerId | null;
 }
 
-function start(setup: TableSetup): Fold {
+function start(setup: TableSetup): TableState {
   return {
     pool: [...setup.pool],
     clues: setup.players.map(() => []),
@@ -91,42 +92,42 @@ function start(setup: TableSetup): Fold {
   };
 }
 
-function supplyCounts(setup: TableSetup, f: Fold): Five<number> {
-  const out = [...f.pool, ...f.clues.flat().map((c) => c.tile)];
+function supplyCounts(setup: TableSetup, table: TableState): Five<number> {
+  const out = [...table.pool, ...table.clues.flat().map((c) => c.tile)];
   return mapFive(COLORS, (c) => 12 - setup.players.length - out.filter((n) => color(n) === c).length);
 }
 
 /** Applies one event in place, or returns why it cannot have happened. */
-function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
+function step(setup: TableSetup, table: TableState, e: TableEvent): string | null {
   const count = setup.players.length;
   const name = (p: PlayerId) => (p === setup.me ? 'You' : (setup.players[p] ?? 'Someone'));
-  if (f.phase === 'over')
+  if (table.phase === 'over')
     return 'The game was already over.';
 
   if (e.type === 'reveal') {
-    if (f.phase !== 'reveal')
+    if (table.phase !== 'reveal')
       return 'The tile before this one was never used.';
-    if (e.player >= count || f.eliminated.includes(e.player)) {
+    if (e.player >= count || table.eliminated.includes(e.player)) {
       return `${name(e.player)} cannot reveal: already out of the game.`;
     }
     if (!isTile(e.tile))
       return 'That is not a tile.';
     const seen =
-      f.pool.includes(e.tile) ||
-      f.clues.flat().some((c) => c.tile === e.tile) ||
+      table.pool.includes(e.tile) ||
+      table.clues.flat().some((c) => c.tile === e.tile) ||
       Object.values(setup.hands).some((h) => h.includes(e.tile));
     if (seen)
       return `${e.tile} is already on the table.`;
-    if (supplyCounts(setup, f)[color(e.tile)] <= 0)
+    if (supplyCounts(setup, table)[color(e.tile)] <= 0)
       return 'No tiles of that color are left.';
-    f.pool.push(e.tile);
-    f.toAct = e.player;
-    f.phase = 'ask';
+    table.pool.push(e.tile);
+    table.toAct = e.player;
+    table.phase = 'ask';
     return null;
   }
 
   if (e.type === 'declare') {
-    if (e.player >= count || f.eliminated.includes(e.player)) {
+    if (e.player >= count || table.eliminated.includes(e.player)) {
       return `${name(e.player)} had already used their guess.`;
     }
     const hand = setup.hands[e.player];
@@ -144,34 +145,34 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
       }
     }
     if (e.correct) {
-      f.winner = e.player;
-      f.phase = 'over';
-      f.toAct = null;
+      table.winner = e.player;
+      table.phase = 'over';
+      table.toAct = null;
       return null;
     }
-    f.eliminated.push(e.player);
+    table.eliminated.push(e.player);
     if (e.numbers && e.trusted)
-      f.wrongGuesses.push({ player: e.player, numbers: e.numbers });
-    const left = playerIds(count).filter((p) => !f.eliminated.includes(p));
+      table.wrongGuesses.push({ player: e.player, numbers: e.numbers });
+    const left = playerIds(count).filter((p) => !table.eliminated.includes(p));
     const [survivor, ...rivals] = left;
     if (survivor !== undefined && rivals.length === 0) {
-      f.winner = survivor;
-      f.phase = 'over';
-      f.toAct = null;
-    } else if (f.toAct === e.player) {
-      f.phase = 'reveal';
-      f.toAct = nextPlayer(e.player, count, f.eliminated);
+      table.winner = survivor;
+      table.phase = 'over';
+      table.toAct = null;
+    } else if (table.toAct === e.player) {
+      table.phase = 'reveal';
+      table.toAct = nextPlayer(e.player, count, table.eliminated);
     }
     return null;
   }
 
   const player = e.type === 'myClue' ? setup.me : e.player;
   const tile = e.type === 'myClue' ? e.clue.tile : e.tile;
-  if (f.phase !== 'ask')
+  if (table.phase !== 'ask')
     return 'No tile had been revealed for this question.';
-  if (f.toAct !== player)
+  if (table.toAct !== player)
     return `It was not ${player === setup.me ? 'your' : `${name(player)}’s`} turn.`;
-  if (!f.pool.includes(tile))
+  if (!table.pool.includes(tile))
     return `${tile} was not in the pool.`;
   let clue: Clue;
   if (e.type === 'myClue') {
@@ -188,29 +189,29 @@ function step(setup: TableSetup, f: Fold, e: TableEvent): string | null {
   }
   if (clue.kind === 'compare' && !SLOTS.includes(clue.slot))
     return 'Choose one of the five tiles.';
-  f.pool = f.pool.filter((n) => n !== tile);
-  must(f.clues[player]).push(clue);
-  f.phase = 'reveal';
-  f.toAct = nextPlayer(player, count, f.eliminated);
+  table.pool = table.pool.filter((n) => n !== tile);
+  must(table.clues[player]).push(clue);
+  table.phase = 'reveal';
+  table.toAct = nextPlayer(player, count, table.eliminated);
   return null;
 }
 
-function toView(setup: TableSetup, f: Fold): PlayerView {
+function toView(setup: TableSetup, table: TableState): PlayerView {
   return {
     me: setup.me,
-    phase: f.phase,
-    toAct: f.toAct,
+    phase: table.phase,
+    toAct: table.toAct,
     myColors: setup.myColors,
     others: playerIds(setup.players.length)
       .filter((id) => id !== setup.me)
       .map((id) => ({ id, hand: must(setup.hands[id]) })),
-    clues: Object.fromEntries(f.clues.map((list, p) => [p, list])),
-    pool: f.pool,
-    supplyCounts: supplyCounts(setup, f),
-    eliminated: f.eliminated,
-    wrongGuesses: f.wrongGuesses,
+    clues: Object.fromEntries(table.clues.map((list, p) => [p, list])),
+    pool: table.pool,
+    supplyCounts: supplyCounts(setup, table),
+    eliminated: table.eliminated,
+    wrongGuesses: table.wrongGuesses,
     myHand: null, // the companion never knows it
-    winner: f.winner,
+    winner: table.winner,
   };
 }
 
@@ -222,13 +223,13 @@ export interface TableRun {
 
 /** Replays the log, stopping at the first entry that cannot have happened. */
 export function runTable(setup: TableSetup, events: readonly TableEvent[]): TableRun {
-  const f = start(setup);
+  const table = start(setup);
   for (const [index, e] of events.entries()) {
-    const message = step(setup, f, e);
+    const message = step(setup, table, e);
     if (message !== null)
-      return { view: toView(setup, f), error: { index, message } };
+      return { view: toView(setup, table), error: { index, message } };
   }
-  return { view: toView(setup, f), error: null };
+  return { view: toView(setup, table), error: null };
 }
 
 export function tableView(setup: TableSetup, events: readonly TableEvent[]): PlayerView {
