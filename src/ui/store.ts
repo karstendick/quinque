@@ -110,14 +110,17 @@ function act(s: Session, action: Action): Session {
 }
 
 export function sessionReducer(s: Session | null, a: SessionAction): Session | null {
-  if (a.type === 'load') return a.session;
-  if (!s) return s;
+  if (a.type === 'load')
+    return a.session;
+  if (!s)
+    return s;
   switch (a.type) {
     case 'act':
       try {
         return act(s, a.action);
       } catch (e) {
-        if (e instanceof RuleError) return s; // e.g. a second tap on the same button
+        if (e instanceof RuleError)
+          return s; // e.g. a second tap on the same button
         throw e;
       }
     case 'close-window':
@@ -137,13 +140,17 @@ export function sessionReducer(s: Session | null, a: SessionAction): Session | n
  */
 export function nextBotAction(s: Session, rng: Rng): Action | null {
   const { state, config } = s;
-  if (state.toAct === null) return null;
+  if (state.toAct === null)
+    return null;
   for (const p of turnOrder(state.toAct, config.players)) {
-    if (p === HUMAN) continue;
+    if (p === HUMAN)
+      continue;
     const ready = readyDeclaration(viewFor(state, p));
-    if (ready) return ready;
+    if (ready)
+      return ready;
   }
-  if (state.toAct === HUMAN) return null;
+  if (state.toAct === HUMAN)
+    return null;
   return chooseMove(viewFor(state, state.toAct), must(config.levels[state.toAct - 1]), rng);
 }
 
@@ -170,7 +177,8 @@ export const toSave = (s: Session): SavedGame => ({
 function parseNotes(raw: unknown): Notes {
   const r = parseRecord(raw);
   const answers = parseList(r.answers);
-  if (answers.length !== 5) throw new Error('Unreadable notes');
+  if (answers.length !== 5)
+    throw new Error('Unreadable notes');
   return {
     crossed: parseList(r.crossed).filter(isTile),
     answers: answers.map((n) => (isTile(n) ? n : null)),
@@ -181,7 +189,8 @@ function parseConfig(raw: unknown): SoloConfig {
   const c = parseRecord(raw);
   const players = parsePlayerCount(c.players);
   const levels = parseList(c.levels).map((l) => parseOption(LEVELS, l));
-  if (levels.length !== players - 1) throw new Error('Unreadable setup');
+  if (levels.length !== players - 1)
+    throw new Error('Unreadable setup');
   const first = c.first === 'random' ? 'random' : parseOption(playerIds(players), c.first);
   return { players, first, levels };
 }
@@ -189,8 +198,10 @@ function parseConfig(raw: unknown): SoloConfig {
 /** Rebuilds a session by replaying a save. Throws if anything about it is wrong. */
 export function fromSave(raw: unknown): Session {
   const r = parseRecord(raw);
-  if (r.version !== SAVE_VERSION) throw new Error('Unknown save version');
-  if (!isSeed(r.seed)) throw new Error('Unreadable seed');
+  if (r.version !== SAVE_VERSION)
+    throw new Error('Unknown save version');
+  if (!isSeed(r.seed))
+    throw new Error('Unreadable seed');
   const start = startSession(r.seed, parseConfig(r.config), Number(r.maxAssist) || 0);
   const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
   return { ...s, notes: parseNotes(r.notes) };
@@ -200,7 +211,8 @@ export type LoadResult = { session: Session | null; discarded: boolean };
 
 export function loadSaved(): LoadResult {
   const raw = readJson(SAVE_KEY);
-  if (raw === null) return { session: null, discarded: false };
+  if (raw === null)
+    return { session: null, discarded: false };
   try {
     return { session: fromSave(raw), discarded: false };
   } catch {
@@ -253,17 +265,20 @@ export function useSoloGame(): SoloStore {
   const [rng] = useState(() => makeRng(randomSeed()));
 
   useEffect(() => {
-    if (session) writeJson(SAVE_KEY, toSave(session));
+    if (session)
+      writeJson(SAVE_KEY, toSave(session));
   }, [session]);
 
   const step = useCallback(() => {
-    if (!session) return;
+    if (!session)
+      return;
     const action = nextBotAction(session, rng);
     dispatch(action ? { type: 'act', action } : { type: 'close-window' });
   }, [session, rng]);
 
   const game = useMemo((): SoloGame | null => {
-    if (!session) return null;
+    if (!session)
+      return null;
     const act = (action: Action) => dispatch({ type: 'act', action });
     return {
       view: viewFor(session.state, HUMAN),

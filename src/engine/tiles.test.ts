@@ -6,7 +6,8 @@ import { ALL_TILES, color, mapFive, playerIds, toFive, toHand } from './tiles';
 describe('typed helpers', () => {
   it('sort five tiles into a hand, and refuse any other number of them', () => {
     expect(toHand([31, 2, 60, 14, 23])).toEqual([2, 14, 23, 31, 60]);
-    for (const bad of [[], [1, 2, 3, 4], [1, 2, 3, 4, 5, 6]]) expect(() => toHand(bad)).toThrow();
+    for (const bad of [[], [1, 2, 3, 4], [1, 2, 3, 4, 5, 6]])
+      expect(() => toHand(bad)).toThrow();
   });
   it('map five entries in order, and accept only five', () => {
     expect(mapFive([1, 2, 3, 4, 5], (n) => n * 2)).toEqual([2, 4, 6, 8, 10]);

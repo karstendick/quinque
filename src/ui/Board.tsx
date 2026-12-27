@@ -36,10 +36,12 @@ export function Board({ label, cell, onTap, mode = 'cross' }: BoardProps) {
 
   const onKeyDown = (e: KeyboardEvent) => {
     const move = MOVES[e.key];
-    if (move === undefined) return;
+    if (move === undefined)
+      return;
     e.preventDefault();
     const next = focus + move;
-    if (next < 1 || next > 60) return;
+    if (next < 1 || next > 60)
+      return;
     setFocus(next);
     root.current?.querySelector<HTMLElement>(`[data-tile="${next}"]`)?.focus();
   };
@@ -67,7 +69,8 @@ export function Board({ label, cell, onTap, mode = 'cross' }: BoardProps) {
             aria-disabled={s.disabled || undefined}
             onFocus={() => setFocus(n)}
             onClick={() => {
-              if (!s.disabled) onTap(n);
+              if (!s.disabled)
+                onTap(n);
             }}
           >
             <TileFace tile={n} />

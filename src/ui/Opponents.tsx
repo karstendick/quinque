@@ -72,7 +72,8 @@ export function OpponentDialog({
   children?: React.ReactNode;
 }) {
   const hand = view.others.find((o) => o.id === id)?.hand;
-  if (!hand) return null;
+  if (!hand)
+    return null;
   const clues = view.clues[id] ?? [];
   const guess = view.wrongGuesses.find((g) => g.player === id);
   return (

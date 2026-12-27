@@ -44,10 +44,12 @@ function solveRound(seed: number, job: Job): number | null {
     for (const id of playerIds(job.players)) {
       for (let step = 0; step < 2; step++) {
         const move = chooseMove(viewFor(s, id), id === 0 ? job.seat0 : job.others, rng);
-        if (!move) return null; // supply has run out
+        if (!move)
+          return null; // supply has run out
         s = apply(s, move);
       }
-      if (candidatesFor(viewFor(s, 0)).count === 1) return round;
+      if (candidatesFor(viewFor(s, 0)).count === 1)
+        return round;
     }
   }
   return null;
@@ -61,13 +63,15 @@ function winner(seed: number, job: Job): PlayerId {
   });
   while (s.winner === null) {
     const from = s.toAct;
-    if (from === null) throw new Error(`Seed ${seed} has nobody to act`);
+    if (from === null)
+      throw new Error(`Seed ${seed} has nobody to act`);
     let next: Action | null = null;
     for (const p of turnOrder(from, job.players)) {
       next ??= readyDeclaration(viewFor(s, p));
     }
     next ??= chooseMove(viewFor(s, from), from === 0 ? job.seat0 : job.others, rng);
-    if (!next) throw new Error(`Seed ${seed} got stuck`);
+    if (!next)
+      throw new Error(`Seed ${seed} got stuck`);
     s = apply(s, next);
   }
   return s.winner;
@@ -79,7 +83,8 @@ function run(job: Job): Tally {
     t.games++;
     if (job.kind === 'wins') {
       t.solved++;
-      if (winner(seed, job) === 0) t.sum++;
+      if (winner(seed, job) === 0)
+        t.sum++;
     } else {
       const round = solveRound(seed, job);
       if (round !== null) {
@@ -145,10 +150,12 @@ async function main() {
     const t = await runParallel({ kind: 'wins', players, seat0: 'hard', others: 'medium' }, seeds);
     report(`win %, hard vs medium, ${players} players`, (100 * t.sum) / t.games, want, 2);
   }
-  if (failed) process.exitCode = 1;
+  if (failed)
+    process.exitCode = 1;
 }
 
-if (isMainThread) await main();
+if (isMainThread)
+  await main();
 else {
   const job: Job = workerData; // sent by runParallel above
   parentPort?.postMessage(run(job));

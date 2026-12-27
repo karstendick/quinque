@@ -46,7 +46,8 @@ export function wrongDeclaration(s: GameState, player: PlayerId, rng: Rng): Hand
       rng,
       ALL_TILES.filter((n) => color(n) === view.myColors[slot] && n !== hand[slot]),
     );
-    if (!checkDeclaration(view, hand)) return toHand(hand);
+    if (!checkDeclaration(view, hand))
+      return toHand(hand);
   }
   return null;
 }
@@ -67,11 +68,13 @@ export function playRandomly(g: ArbGame, wrong = 0.03): PlayedGame {
     if (randomInt(rng, 1000) < wrong * 1000) {
       const player = pick(rng, active(state));
       const numbers = wrongDeclaration(state, player, rng);
-      if (numbers) action = { type: 'declare', player, numbers };
+      if (numbers)
+        action = { type: 'declare', player, numbers };
     }
     if (!action) {
       const legal = legalActions(state);
-      if (legal.length === 0) break;
+      if (legal.length === 0)
+        break;
       action = pick(rng, legal);
     }
     state = apply(state, action);

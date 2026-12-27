@@ -20,7 +20,8 @@ export function App() {
   useEffect(() => {
     const open = () => {
       const deal: Deal | null | 'bad' = takeDeal();
-      if (deal === null) return;
+      if (deal === null)
+        return;
       setBadLink(deal === 'bad');
       if (deal === 'bad') {
         setScreen('start');

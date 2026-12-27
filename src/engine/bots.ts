@@ -10,7 +10,8 @@ export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** The declaration a bot makes as soon as exactly one hand fits, or null. */
 export function readyDeclaration(view: PlayerView): DeclareAction | null {
-  if (!isPlaying(view)) return null;
+  if (!isPlaying(view))
+    return null;
   const c = candidatesFor(view);
   return c.count === 1 ? { type: 'declare', player: view.me, numbers: handAt(c, 0) } : null;
 }
@@ -23,10 +24,12 @@ export function chooseMove(
   candidates: Candidates = candidatesFor(view),
 ): RevealAction | AskAction | null {
   const moves = legalMoves(view);
-  if (moves.length === 0) return null;
+  if (moves.length === 0)
+    return null;
 
   if (view.phase === 'reveal') {
-    if (level !== 'hard') return pick(rng, moves);
+    if (level !== 'hard')
+      return pick(rng, moves);
     const scored = scoreReveals(candidates, view);
     const best = must(scored[0]);
     const ties = scored.filter((r) => r.left <= best.left + EPSILON);
