@@ -42,7 +42,7 @@ export function HintDialog({
           {questions.slice(0, 3).map((q) => (
             <li key={questionText(q.question)}>
               <span>
-                <strong>{questionText(q.question)}</strong> {bitsText(q.bits)}
+                <strong>{questionText(q.question)}</strong>, {bitsText(q.bits)}
                 <br />
                 Splits your {plural(candidates.count, 'hand')} {splitText(q)}
               </span>

@@ -27,15 +27,15 @@ export const tileLabel = (n: Tile): string =>
 
 /** The two ways to use a pool tile, worded the same wherever the player sees them. */
 export const QUESTION_NAMES: Readonly<Record<Question['kind'], string>> = {
-  categorize: 'Where does it fit?',
+  categorize: 'Sort it',
   compare: 'Same dots?',
 };
 
-/** One particular question, with its question mark. */
+/** One particular question. */
 export function questionText(q: Question): string {
   return q.kind === 'categorize'
-    ? `Where does ${q.tile} fit?`
-    : `Same dots on ${q.tile} and tile ${q.slot + 1}?`;
+    ? `Sort ${q.tile}`
+    : `Same dots on ${q.tile} and tile ${q.slot + 1}`;
 }
 
 /** What to do next while a pool tile is picked but the question is not complete. */

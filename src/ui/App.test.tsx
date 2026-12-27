@@ -168,14 +168,14 @@ describe('asking a question', () => {
   it('finds where a tile fits, then lights up its notch until the next move', () => {
     const n = pickTile();
     expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
-    click(button('Where does it fit?'));
-    expect(pressed('Where does it fit?')).toBe('true');
+    click(button('Sort it'));
+    expect(pressed('Sort it')).toBe('true');
     expect(lit()).toBe(0);
-    expect(status()).toBe(`Where does ${n} fit?`);
+    expect(status()).toBe(`Sort ${n}?`);
     click(button('Ask'));
     expect(screen.queryByRole('group', { name: /How will you use/ })).toBeNull();
     expect(document.querySelector('.notch.lit')).toBe(button(new RegExp(`^Notch \\d: ${n}$`)));
-    expect(screen.getAllByText(new RegExp(`^You asked “Where does it fit\\?”: .*${n}\\.`)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(new RegExp(`^You asked “Sort it”: .*${n}\\.`)).length).toBeGreaterThan(0);
     click(button('Continue'));
     expect(document.querySelector('.lit')).toBeNull();
   });
@@ -204,14 +204,14 @@ describe('asking a question', () => {
     click(button('Notch 2, empty'));
     expect(screen.getByRole('dialog', { name: 'Your clues' })).toBeTruthy();
     click(button('Close'));
-    expect(pressed('Where does it fit?')).toBe('false');
+    expect(pressed('Sort it')).toBe('false');
     expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();
   });
 
   it('lets the player change their mind', () => {
     pickTile();
     click(button(/^Same dots\? Tile 1/));
-    click(button('Where does it fit?'));
+    click(button('Sort it'));
     expect(lit()).toBe(0);
     click(button('Same dots?')); // the tile chosen before is forgotten
     expect(screen.queryByRole('button', { name: 'Ask' })).toBeNull();

@@ -165,8 +165,8 @@ export function Game({
       return game.finishing ? (last?.text ?? '') : 'That was wrong, so you are out.';
     if (question) {
       return rated
-        ? `${questionText(question)} ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
-        : questionText(question);
+        ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
+        : `${questionText(question)}?`;
     }
     if (remark)
       return remark.text;
@@ -177,7 +177,7 @@ export function Game({
     if (asking) {
       const top = hinting ? assist.questions[0] : undefined;
       return top
-        ? `${last?.text ?? ''} Try “${questionText(top.question)}”`
+        ? `${last?.text ?? ''} Try: ${questionText(top.question).toLowerCase()}.`
         : `${last?.text ?? ''} Pick a pool tile.`;
     }
     if (waiting)

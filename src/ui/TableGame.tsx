@@ -158,8 +158,8 @@ export function TableGame({
       return '';
     if (question) {
       return rated
-        ? `${questionText(question)} ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
-        : questionText(question);
+        ? `${questionText(question)}? ${bitsText(rated.bits)}, ${ordinal(rated.rank)} of ${rated.of}. Splits ${splitText(rated)}.`
+        : `${questionText(question)}?`;
     }
     if (trouble)
       return 'No hand fits. Something was entered or answered wrongly.';
@@ -174,7 +174,7 @@ export function TableGame({
       const top = hinting ? assist.questions[0] : undefined;
       if (!myTurn)
         return `${lead}Tap the pool tile ${actor} used.`;
-      return lead + (top ? `Try “${questionText(top.question)}”` : 'Pick a pool tile.');
+      return lead + (top ? `Try: ${questionText(top.question).toLowerCase()}.` : 'Pick a pool tile.');
     }
     const best = hinting && myTurn ? assist.reveals[0] : undefined;
     if (!entering)

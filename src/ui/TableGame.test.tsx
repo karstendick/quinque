@@ -77,8 +77,8 @@ describe('a table game', () => {
     click(poolTile(37));
     expect(screen.getByText(/Raj’s turn/)).toBeTruthy();
     click(button('Asked? Add Emma’s question'));
-    click(button(/^Where does it fit\?/));
-    expect(screen.getByText('Emma asked “Where does it fit?”: 4 numbers are lower than 37.')).toBeTruthy();
+    click(button(/^Sort it/));
+    expect(screen.getByText('Emma asked “Sort it”: 4 numbers are lower than 37.')).toBeTruthy();
     click(button('Undo'));
     click(button('Undo'));
     click(button('Undo'));
@@ -109,7 +109,7 @@ describe('a table game', () => {
     expect(screen.queryByRole('group', { name: /How will you use/ })).toBeNull();
     expect(button('Undo')).toBeTruthy();
     click(poolTile(37));
-    click(button('Where does it fit?'));
+    click(button('Sort it'));
     button('Enter answer').focus();
     click(button('Enter answer'));
     click(button('3 lower'));

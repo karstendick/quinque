@@ -1020,9 +1020,7 @@ dialog::backdrop {
   min-width: 0;
 }
 .question-choice button {
-  padding: 0 calc(2 * var(--u));
-  font-size: calc(12 * var(--u));
-  line-height: 1.1;
+  line-height: 1.15;
 }
 .question-choice [aria-pressed='true'] {
   border-color: var(--accent);
