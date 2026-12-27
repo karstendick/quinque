@@ -38,5 +38,10 @@
     "pure-rand": "8.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.9"
+    }
   }
 }
