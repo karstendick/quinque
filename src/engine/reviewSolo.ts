@@ -1,12 +1,12 @@
 import { candidatesFor } from './candidates';
 import { type GameConfig, apply, newGame } from './game';
 import { must } from './must';
-import { type Frame, type Review, reviewFrames } from './reviewCore';
+import { type Frame, type Review, reviewFrames } from './reviewScoring';
 import type { Action, PlayerId } from './types';
 import { viewFor } from './view';
 
 /** Replays a saved game and scores one player's choices by what that player could see. */
-export function reviewGame(
+export function reviewSolo(
   seed: number,
   config: GameConfig,
   actions: readonly Action[],

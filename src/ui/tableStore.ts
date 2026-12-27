@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { Assist } from '../engine/coach';
-import { fitsTable } from '../engine/reviewCore';
+import { fitsTable } from '../engine/reviewTable';
 import {
   type TableEvent,
   type TableReplay,

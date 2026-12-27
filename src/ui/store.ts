@@ -3,8 +3,8 @@ import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots
 import type { Assist } from '../engine/coach';
 import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
 import { must } from '../engine/must';
-import { reviewGame } from '../engine/review';
-import type { Review } from '../engine/reviewCore';
+import type { Review } from '../engine/reviewScoring';
+import { reviewSolo } from '../engine/reviewSolo';
 import { type Rng, isSeed, makeRng } from '../engine/rng';
 import { RuleError, turnOrder } from '../engine/rules';
 import { playerIds } from '../engine/tiles';
@@ -294,7 +294,7 @@ export function useSoloGame(): SoloStore {
       setNotes: (notes) => dispatch({ type: 'notes', notes }),
       recordAssist: (level) => dispatch({ type: 'assist', level }),
       maxAssist: session.maxAssist,
-      review: () => reviewGame(session.seed, session.config, session.actions, HUMAN),
+      review: () => reviewSolo(session.seed, session.config, session.actions, HUMAN),
     };
   }, [session, step, rng]);
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { fitsTable, reviewTable } from '../engine/reviewCore';
+import { fitsTable, reviewTable } from '../engine/reviewTable';
 import { visibleTiles } from '../engine/rules';
 import { type TableReplay, replayTable } from '../engine/table';
 import { toHand } from '../engine/tiles';
