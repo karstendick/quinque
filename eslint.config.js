@@ -1,0 +1,51 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+const noGameState = {
+  group: ['**/game', '**/view', '**/review'],
+  message: 'Only the store and review.ts may touch GameState. Work from a PlayerView.',
+};
+const noUi = {
+  group: ['react', 'react-dom', 'react-dom/*', '**/ui/**'],
+  message: 'The engine must not depend on React or the UI.',
+};
+
+export default tseslint.config(
+  { ignores: ['dist', 'node_modules', 'coverage'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    // `as` switches type checking off. `as const` is still allowed. Tests may build bad input.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+    },
+  },
+  {
+    // The rules core: may use GameState, never React or the DOM.
+    files: ['src/engine/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [noUi] }],
+      'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'navigator'],
+    },
+  },
+  {
+    // Everything that reasons or renders for a player sees only a PlayerView.
+    files: ['src/ui/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/ui/store.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [noGameState] }],
+    },
+  },
+  {
+    files: ['src/engine/{candidates,questions,bots,coach,table,rules}.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [noGameState, noUi] }] },
+  },
+);
