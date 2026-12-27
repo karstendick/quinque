@@ -100,7 +100,7 @@ export function scoreReveals(c: Candidates, view: PlayerView): ScoredReveal[] {
   const seen = visibleTiles(view);
   const poolQuestions = questionsFor(view.pool);
   const without = new Uint32Array(BLOCK);
-  return COLORS.filter((k) => (view.supplyCounts[k] ?? 0) > 0)
+  return COLORS.filter((k) => view.supplyCounts[k] > 0)
     .map((k) => {
       let sum = 0;
       let weight = 0;

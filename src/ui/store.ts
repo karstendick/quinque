@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
+import type { Assist } from '../engine/coach';
 import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
 import { must } from '../engine/must';
 import { reviewGame } from '../engine/review';
@@ -10,9 +11,16 @@ import { playerIds } from '../engine/tiles';
 import type { Action, Color, Hand, PlayerId, PlayerView, Question } from '../engine/types';
 import { viewFor } from '../engine/view';
 import { EMPTY_NOTES, type Notes, parseNotes } from './notes';
-import { parseAction, parseList, parseOption, parsePlayerCount, parseRecord } from './parse';
+import {
+  parseAction,
+  parseAssist,
+  parseList,
+  parseOption,
+  parsePlayerCount,
+  parseRecord,
+} from './parse';
 import { readJson, removeKey, writeJson } from './storage';
-import { clueLogText, colorName, soloNames } from './text';
+import { clueLogText, colorName, soloName, soloNames } from './text';
 
 /**
  * Owns the true game state. Components get a PlayerView and callbacks from useSoloGame, never
@@ -37,7 +45,7 @@ export interface Session {
   readonly config: SoloConfig;
   readonly actions: readonly Action[];
   readonly notes: Notes;
-  readonly maxAssist: number; // highest assist level used so far, 0 = off
+  readonly maxAssist: Assist; // highest assist level used so far, 0 = off
   readonly state: GameState;
   readonly log: readonly LogEntry[];
   /** The human's chance to declare before anything else happens. */
@@ -52,12 +60,12 @@ export type SessionAction =
   | { type: 'close-window' }
   | { type: 'finish' }
   | { type: 'notes'; notes: Notes }
-  | { type: 'assist'; level: number };
+  | { type: 'assist'; level: Assist };
 
 const humanIsIn = (s: GameState): boolean => s.phase !== 'over' && !s.eliminated.includes(HUMAN);
 
-function describe(before: GameState, action: Action, after: GameState): LogEntry {
-  const name = must(soloNames(before.hands.length)[action.player]);
+function describe(action: Action, after: GameState): LogEntry {
+  const name = soloName(action.player);
   const { player } = action;
   if (action.type === 'reveal') {
     const tile = must(after.pool.at(-1));
@@ -73,7 +81,7 @@ function describe(before: GameState, action: Action, after: GameState): LogEntry
   };
 }
 
-export function startSession(seed: number, config: SoloConfig, maxAssist = 0): Session {
+export function startSession(seed: number, config: SoloConfig, maxAssist: Assist = 0): Session {
   const state = newGame(seed, config);
   return {
     seed,
@@ -95,7 +103,7 @@ function act(s: Session, action: Action): Session {
     ...s,
     state,
     actions: [...s.actions, action],
-    log: [...s.log, describe(s.state, action, state)],
+    log: [...s.log, describe(action, state)],
     windowOpen: humanIsIn(state),
   };
 }
@@ -146,7 +154,7 @@ interface SavedGame {
   config: SoloConfig;
   actions: readonly Action[];
   notes: Notes;
-  maxAssist: number;
+  maxAssist: Assist;
 }
 
 export const toSave = (s: Session): SavedGame => ({
@@ -172,7 +180,7 @@ export function fromSave(raw: unknown): Session {
   const r = parseRecord(raw);
   if (r.version !== SAVE_VERSION) throw new Error('Unknown save version');
   if (!isSeed(r.seed)) throw new Error('Unreadable seed');
-  const start = startSession(r.seed, parseConfig(r.config), Number(r.maxAssist) || 0);
+  const start = startSession(r.seed, parseConfig(r.config), parseAssist(r.maxAssist));
   const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
   return { ...s, notes: parseNotes(r.notes) };
 }
@@ -219,8 +227,8 @@ export interface SoloGame {
   finish(): void;
   setNotes(notes: Notes): void;
   /** Records that this assist level was used. */
-  recordAssist(level: number): void;
-  readonly maxAssist: number;
+  recordAssist(level: Assist): void;
+  readonly maxAssist: Assist;
   /** Replays the game so far and scores the human's choices. */
   review(): Review;
 }

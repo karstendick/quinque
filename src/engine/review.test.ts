@@ -8,7 +8,7 @@ import { type Review, fitsTable, reviewTable } from './reviewCore';
 import { makeRng } from './rng';
 import type { TableEvent, TableSetup } from './table';
 import { arbConfig, arbGame, arbSeed, playRandomly } from './testing';
-import { color } from './tiles';
+import { color, mapFive } from './tiles';
 import type { Action, PlayerId } from './types';
 import { viewFor } from './view';
 
@@ -103,7 +103,7 @@ describe('review', () => {
           players: s.hands.map((_, p) => `P${p}`),
           me: 0,
           first: s.toAct!,
-          myColors: s.hands[0]!.map(color),
+          myColors: mapFive(s.hands[0]!, color),
           hands: Object.fromEntries(s.hands.entries().drop(1)),
           pool: s.pool,
         };

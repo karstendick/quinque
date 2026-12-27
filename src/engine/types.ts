@@ -4,7 +4,9 @@ export type Slot = 0 | 1 | 2 | 3 | 4;
 export type Notch = 0 | 1 | 2 | 3 | 4 | 5;
 export type PlayerId = 0 | 1 | 2 | 3;
 export type PlayerCount = 2 | 3 | 4;
-export type Hand = readonly [Tile, Tile, Tile, Tile, Tile]; // ascending
+/** One entry per color or per slot. Looking one up by Color or Slot always finds it. */
+export type Five<T> = readonly [T, T, T, T, T];
+export type Hand = Five<Tile>; // ascending
 
 export type Question =
   | { kind: 'categorize'; tile: Tile }
@@ -26,11 +28,11 @@ export interface PlayerView {
   readonly me: PlayerId;
   readonly phase: Phase;
   readonly toAct: PlayerId | null;
-  readonly myColors: readonly Color[]; // by slot, no numbers
+  readonly myColors: Five<Color>; // by slot, no numbers
   readonly others: readonly { readonly id: PlayerId; readonly hand: Hand }[];
   readonly clues: Readonly<Record<number, readonly Clue[]>>; // by player, all public
   readonly pool: readonly Tile[];
-  readonly supplyCounts: readonly number[]; // by color
+  readonly supplyCounts: Five<number>; // by color
   readonly eliminated: readonly PlayerId[];
   readonly wrongGuesses: readonly { readonly player: PlayerId; readonly numbers: Hand }[];
   readonly myHand: Hand | null; // null until I am eliminated or the game is over

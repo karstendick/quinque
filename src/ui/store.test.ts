@@ -91,7 +91,7 @@ describe('saving', () => {
         const s = {
           ...playOut(seed, { ...base, levels }, steps),
           notes: { crossed: [3, 9], answers: [null, 4, null, null, null] },
-          maxAssist: 2,
+          maxAssist: 2 as const,
         };
         const back = fromSave(JSON.parse(JSON.stringify(toSave(s))));
         expect(back).toEqual(s);

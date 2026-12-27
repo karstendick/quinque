@@ -1,6 +1,6 @@
 import { visibleTiles } from './rules';
-import { ALL_TILES, SLOTS, color, dots, toHand } from './tiles';
-import type { Clue, Color, Hand, PlayerView, Slot, Tile } from './types';
+import { ALL_TILES, SLOTS, color, dots, mapFive, toHand } from './tiles';
+import type { Clue, Color, Five, Hand, PlayerView, Slot, Tile } from './types';
 
 /** A list of hands packed five numbers at a time. */
 export interface Candidates {
@@ -35,12 +35,12 @@ export function clueAllows(clue: Clue, slot: Slot, n: Tile): boolean {
 
 /** Every ascending hand with these colors that avoids `excluded` and fits `clues`. */
 export function enumerateHands(
-  colors: readonly Color[],
+  colors: Five<Color>,
   excluded: ReadonlySet<Tile>,
   clues: readonly Clue[],
 ): Candidates {
   const free = ALL_TILES.filter((n) => !excluded.has(n));
-  const [s0 = [], s1 = [], s2 = [], s3 = [], s4 = []] = SLOTS.map((slot) =>
+  const [s0, s1, s2, s3, s4] = mapFive(SLOTS, (slot) =>
     free.filter(
       (n) => color(n) === colors[slot] && clues.every((clue) => clueAllows(clue, slot, n)),
     ),

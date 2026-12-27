@@ -1,8 +1,8 @@
-import type { Clue, Color, Hand, Notch, PlayerCount, PlayerId, Question, Slot, Tile } from './types';
+import type { Clue, Color, Five, Hand, Notch, PlayerCount, PlayerId, Question, Slot, Tile } from './types';
 
 export const TILE_COUNT = 60;
-export const COLORS: readonly Color[] = [0, 1, 2, 3, 4];
-export const SLOTS: readonly Slot[] = [0, 1, 2, 3, 4];
+export const COLORS: Five<Color> = [0, 1, 2, 3, 4];
+export const SLOTS: Five<Slot> = [0, 1, 2, 3, 4];
 export const NOTCHES: readonly Notch[] = [0, 1, 2, 3, 4, 5];
 export const PLAYER_COUNTS: readonly PlayerCount[] = [2, 3, 4];
 export const ALL_TILES: readonly Tile[] = Array.from({ length: TILE_COUNT }, (_, i) => i + 1);
@@ -19,20 +19,32 @@ export const dots = (n: Tile): number => (Math.floor((n - 1) / 5) % 3) + 1;
 export const isTile = (n: unknown): n is Tile =>
   typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= TILE_COUNT;
 
-/** Sorts five tiles into slot order. */
-export function toHand(tiles: readonly Tile[]): Hand {
-  const [a, b, c, d, e] = [...tiles].sort((x, y) => x - y);
-  if (
-    tiles.length !== 5 ||
+/** These items as five entries, or null if there are not exactly five. */
+export function toFive<T>(items: readonly T[]): Five<T> | null {
+  const [a, b, c, d, e] = items;
+  return items.length !== 5 ||
     a === undefined ||
     b === undefined ||
     c === undefined ||
     d === undefined ||
     e === undefined
-  ) {
-    throw new Error('A hand has exactly five tiles');
-  }
-  return [a, b, c, d, e];
+    ? null
+    : [a, b, c, d, e];
+}
+
+/** Like `map`, but the result is still known to have five entries. */
+export function mapFive<T, U>(
+  [a, b, c, d, e]: Five<T>,
+  f: (item: T) => U,
+): Five<U> {
+  return [f(a), f(b), f(c), f(d), f(e)];
+}
+
+/** Sorts five tiles into slot order. */
+export function toHand(tiles: readonly Tile[]): Hand {
+  const five = toFive([...tiles].sort((x, y) => x - y));
+  if (!five) throw new Error('A hand has exactly five tiles');
+  return five;
 }
 
 /** The hand once all five numbers are filled in, or null while any is missing. */

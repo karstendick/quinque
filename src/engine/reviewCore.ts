@@ -166,14 +166,20 @@ export function reviewTable(
 ): Review {
   const { error } = runTable(setup, events);
   const log = error ? events.slice(0, error.index) : events;
-  const views = [0, ...log.map((_, i) => i + 1)].map((n) => runTable(setup, log.slice(0, n)).view);
-  const frames = log.map((e, i): Frame => ({
-    type: e.type === 'reveal' ? 'reveal' : e.type === 'declare' ? 'declare' : 'ask',
-    player: e.type === 'myClue' ? setup.me : e.player,
-    before: must(views[i]),
-    after: must(views[i + 1]),
-  }));
-  return reviewFrames(frames, must(views[0]), (view, p, moves) => {
+  const start = runTable(setup, []).view;
+  const frames: Frame[] = [];
+  let before = start;
+  for (const [i, e] of log.entries()) {
+    const after = runTable(setup, log.slice(0, i + 1)).view;
+    frames.push({
+      type: e.type === 'reveal' || e.type === 'declare' ? e.type : 'ask',
+      player: e.type === 'myClue' ? setup.me : e.player,
+      before,
+      after,
+    });
+    before = after;
+  }
+  return reviewFrames(frames, start, (view, p, moves) => {
     if (p === setup.me) return { count: candidatesFor(view).count, exact: true };
     const recorded = log
       .slice(0, moves)

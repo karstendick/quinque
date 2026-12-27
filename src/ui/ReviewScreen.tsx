@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Assist } from '../engine/coach';
 import type { Review, TurnReview } from '../engine/reviewCore';
 import { color } from '../engine/tiles';
 import { CandidatesChart } from './CandidatesChart';
@@ -89,7 +90,7 @@ export function ReviewScreen({
   review: Review;
   names: readonly string[];
   result: string;
-  maxAssist: number;
+  maxAssist: Assist;
   children?: ReactNode;
   onBack: () => void;
   onAgain: () => void;
