@@ -77,8 +77,8 @@ describe('a table game', () => {
     click(poolTile(37));
     expect(screen.getByText(/Raj’s turn/)).toBeTruthy();
     click(button('Asked? Add Emma’s question'));
-    click(button(/^Categorize/));
-    expect(screen.getByText('Emma categorized 37: 4 numbers are lower than 37.')).toBeTruthy();
+    click(button(/^Sort it/));
+    expect(screen.getByText('Emma asked “Sort it”: 4 numbers are lower than 37.')).toBeTruthy();
     click(button('Undo'));
     click(button('Undo'));
     click(button('Undo'));
@@ -90,11 +90,34 @@ describe('a table game', () => {
       { type: 'reveal', player: 0, tile: 30 }, // corrects whose turn it was
     ]);
     click(poolTile(37));
-    click(button(/^Compare with tile 3/));
+    click(button('Same dots?'));
+    expect(screen.queryByRole('button', { name: 'Enter answer' })).toBeNull();
+    click(button(/^Same dots\? Tile 3/));
     click(button('Enter answer'));
     click(button('Yes, same'));
     expect(screen.getByText('214 hands left')).toBeTruthy();
     expect(screen.getByText(/Emma’s turn/)).toBeTruthy();
+  });
+
+  it('lets the user change their mind, then lights up the notch of the answer', () => {
+    open([{ type: 'reveal', player: 0, tile: 30 }]);
+    click(poolTile(37));
+    click(button(/^Same dots\? Tile 3/)); // the shortcut
+    click(poolTile(30));
+    expect(screen.queryByRole('button', { name: 'Enter answer' })).toBeNull();
+    click(poolTile(30)); // again, to cancel
+    expect(screen.queryByRole('group', { name: /How will you use/ })).toBeNull();
+    expect(button('Undo')).toBeTruthy();
+    click(poolTile(37));
+    click(button('Sort it'));
+    button('Enter answer').focus();
+    click(button('Enter answer'));
+    click(button('3 lower'));
+    expect(document.activeElement).toBe(document.querySelector('.status')); // not Undo
+    expect(screen.getByText('336 hands left')).toBeTruthy();
+    expect(document.querySelector('.notch.lit')).toBe(button('Notch 3: 37'));
+    click(number(32));
+    expect(document.querySelector('.notch.lit')).toBeNull();
   });
 
   it('asks whether to trust a wrong guess', () => {

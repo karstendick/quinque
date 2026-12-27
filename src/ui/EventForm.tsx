@@ -6,7 +6,7 @@ import { Board } from './Board';
 import { Choice } from './Choice';
 import { Dialog } from './Dialog';
 import { NumberPicker } from './NumberPicker';
-import { nameOf, plural, possessive } from './text';
+import { QUESTION_NAMES, nameOf, plural, possessive } from './text';
 
 const SLOT_OPTIONS = SLOTS.map((s) => ({ value: s, label: `Tile ${s + 1}` }));
 const NOTCH_OPTIONS = NOTCHES.map((n) => ({ value: n, label: `${n} lower` }));
@@ -88,7 +88,7 @@ export function TheirQuestionDialog({
     <Dialog title={`What did ${name} ask with ${tile}?`} onClose={onClose}>
       <div className="big-options wrap">
         <button type="button" onClick={() => onPick({ kind: 'categorize', tile })}>
-          Categorize
+          {QUESTION_NAMES.categorize}
           <small>Answer: {notchOf(hand, tile)} lower</small>
         </button>
         {SLOTS.map((slot) => (
@@ -97,7 +97,7 @@ export function TheirQuestionDialog({
             type="button"
             onClick={() => onPick({ kind: 'compare', tile, slot })}
           >
-            Compare with {hand[slot]}
+            Same dots as {hand[slot]}?
             <small>Answer: {dots(hand[slot]) === dots(tile) ? 'same' : 'different'}</small>
           </button>
         ))}
@@ -304,8 +304,8 @@ export function EditEventDialog({
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'categorize', label: 'Categorize' },
-            { value: 'compare', label: 'Compare' },
+            { value: 'categorize', label: QUESTION_NAMES.categorize },
+            { value: 'compare', label: QUESTION_NAMES.compare },
             ...(event.type === 'theirQuestion'
               ? [{ value: 'unknown' as const, label: 'Not recorded' }]
               : []),
