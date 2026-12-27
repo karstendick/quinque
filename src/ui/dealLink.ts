@@ -27,11 +27,11 @@ export function parseDeal(hash: string): Deal | null | 'bad' {
   return isSeed(seed) && players ? { seed, players } : 'bad';
 }
 
-/** Reads a deal from the address bar and takes it out, so a reload does not open it again. */
-export function takeDeal(): Deal | null | 'bad' {
-  const deal = parseDeal(window.location.hash);
-  if (deal !== null) {
+/** Reads a link from the address bar and takes it out, so a reload does not open it again. */
+export function takeLink<T>(parse: (hash: string) => T | null): T | null {
+  const found = parse(window.location.hash);
+  if (found !== null) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
-  return deal;
+  return found;
 }

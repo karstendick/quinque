@@ -655,6 +655,14 @@ dialog::backdrop {
 .comparison dd {
   margin: 0;
 }
+.hand-explanation h3 {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.hand-explanation dl {
+  grid-template-columns: 9rem 1fr;
+}
 .turn-actions {
   display: flex;
   flex-wrap: wrap;

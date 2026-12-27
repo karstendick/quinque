@@ -40,9 +40,12 @@ export function RetryScreen({
       title={`Round ${round} again`}
       leaveText="Back to review"
       onLeave={onBack}
-      onChoose={(choice) => {
-        setTried(choice);
-        onTried();
+      task={{
+        kind: 'choose',
+        onChoose: (choice) => {
+          setTried(choice);
+          onTried();
+        },
       }}
     >
       {tried && (

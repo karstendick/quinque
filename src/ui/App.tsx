@@ -7,7 +7,9 @@ import { TableReview } from './TableReview';
 import { TableSetupForm } from './TableSetupForm';
 import { Start } from './Start';
 import type { Level } from '../engine/bots';
-import { type Deal, takeDeal } from './dealLink';
+import { parseDeal, takeLink } from './dealLink';
+import { Puzzles } from './Puzzles';
+import { parsePuzzleSeed } from './makePuzzle';
 import { useSettings } from './settings';
 import { useSoloGame } from './store';
 import { useTableGame } from './tableStore';
@@ -18,6 +20,7 @@ type Screen =
   | 'setup'
   | 'game'
   | 'review'
+  | 'puzzles'
   | 'table'
   | 'table-setup'
   | 'table-edit'
@@ -31,15 +34,33 @@ export function App() {
   const table = useTableGame();
   const tableOpen = !!table.replay && table.replay.view.phase !== 'over';
   const [defaults, setDefaults] = useState<SetupDefaults>({ levels: ['medium'], seed: null });
-  const [badLink, setBadLink] = useState(false);
+  const [puzzles, setPuzzles] = useState<{ sharedSeed: number | null; visit: number }>({
+    sharedSeed: null,
+    visit: 0,
+  });
+  const [badLink, setBadLink] = useState<'deal' | 'puzzle' | null>(null);
 
-  // A shared deal, in the link that opened the app or one followed while it is open.
+  const openPuzzles = (sharedSeed: number | null) => {
+    setPuzzles((old) => ({ sharedSeed, visit: old.visit + 1 }));
+    setScreen('puzzles');
+  };
+
+  // A shared deal or puzzle, in the link that opened the app or one followed while it is open.
   useEffect(() => {
     const open = () => {
-      const deal: Deal | null | 'bad' = takeDeal();
+      const seed = takeLink(parsePuzzleSeed);
+      if (seed !== null) {
+        setBadLink(seed === 'bad' ? 'puzzle' : null);
+        if (seed === 'bad')
+          setScreen('start');
+        else
+          openPuzzles(seed);
+        return;
+      }
+      const deal = takeLink(parseDeal);
       if (deal === null)
         return;
-      setBadLink(deal === 'bad');
+      setBadLink(deal === 'bad' ? 'deal' : null);
       if (deal === 'bad') {
         setScreen('start');
         return;
@@ -76,6 +97,15 @@ export function App() {
         store={solo}
         onBack={() => setScreen('game')}
         onAgain={() => setUp(null)}
+      />
+    );
+  }
+  if (screen === 'puzzles') {
+    return (
+      <Puzzles
+        key={puzzles.visit}
+        sharedSeed={puzzles.sharedSeed}
+        onBack={() => setScreen('start')}
       />
     );
   }
@@ -147,6 +177,7 @@ export function App() {
       summary={solo.summary}
       discarded={solo.discarded || table.discarded}
       tablePlayers={tableOpen && table.session ? table.session.setup.players.slice(1) : null}
+      onPuzzles={() => openPuzzles(null)}
       onTable={() => setScreen('table-setup')}
       onResumeTable={() => setScreen('table')}
       badLink={badLink}

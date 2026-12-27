@@ -12,6 +12,7 @@ Build Quinque, a single-page TypeScript and React app where one human plays a fi
 - A notepad, and four assist levels from none to full coaching
 - A table companion for physical games against people, plus a post-game review that scores each question the user asked
 - Save and resume, and replay of any deal from its seed
+- Puzzles: one position from a simulated game, with one question to answer
 
 **Not in v1**
 
@@ -94,6 +95,7 @@ src/engine/
   deductions.ts     smallest clue sets, missed deductions
   table.ts          physical-game log to PlayerView
   choices.ts        score one position's choices, for trying a turn again
+  puzzles.ts        rate and explain a puzzle
   reviewScoring.ts  score a finished game from one player's views
   reviewSolo.ts     replay a solo game for scoring
   reviewTable.ts    replay a physical game for scoring
@@ -282,6 +284,37 @@ After a solo game, the player can go back to any reveal or question of theirs fr
 
 The companion's review has no retry, so it shows every best choice at once.
 
+## Puzzles
+
+A puzzle is one position from a game and one question about it. There is one kind so far, **Name your hand**: exactly one hand fits the player's clues, and they work out its five numbers. “Best question” comes later and can use the same screens.
+
+### Making a puzzle
+
+- Play a simulated game in which Easy bots take every seat and nobody declares. Stop as soon as one hand fits the clues of the player in seat 0. That player's `PlayerView` is the puzzle, with nobody to act.
+- The seed decides the number of players, the deal and every move, so a seed always gives the same puzzle and every seed gives one. A link holds only the kind and the seed. Changing how the bots, the deal or the generator work would change the puzzles behind links that people have shared, so a test pins a few.
+- To get a puzzle of a certain level, try one seed after another. This happens on the device. Pause every 10 ms so that the screen stays responsive.
+
+### Difficulty
+
+Apply every clue to each tile by itself. Then make passes: in each, cross out every number with nothing lower left in the tile before it, or nothing higher left in the tile after it. Count the passes until nothing changes.
+
+| Level | Passes | Share of positions |
+| --- | --- | --- |
+| Easy | 0 or 1 | 65% |
+| Medium | 2 | 24% |
+| Hard | 3 or more | 11% |
+
+The size of the smallest clue set is not used: four out of five hard puzzles have no number that takes more than one clue.
+
+### Playing one
+
+- The usual board, notepad and stand. Nobody takes turns and there is no clock. The pool and supply only show what is there.
+- Help is as at Bookkeeping, whatever the assist setting: numbers in sight are crossed out, and the player can check their notes. Checking says only how many crossed-out numbers are still possible, because each of them is one of the answers. Never show the count of hands or which numbers fit before the player is done.
+- **Answer** lets the player write their five numbers, then Confirm. An impossible hand is explained, as when declaring. A wrong hand is only called wrong, and the player can try as often as they like.
+- The menu offers the answer, the rules, the link and the way out.
+- Once the player is right or has asked for the answer, explain it: for each tile, what rules out every other number of its color, naming a smallest set of clues. Back at the board, numbers are crossed out as at Deductions, and tapping one says why.
+- Nothing about a puzzle is saved, so it never touches a saved game. Leaving one drops the notes made there.
+
 ## Table companion
 
 The companion gives the same help during a physical game against people. The user enters what happens at the table, and the app reasons from the user’s seat. It has no bots, deals no tiles and never learns the user’s numbers during play.
@@ -363,7 +396,7 @@ Review the user’s turns exactly as in a solo game. After the game, the user ma
 
 ## Interface
 
-Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling on the two smallest screens we support, with browser bars showing: 594 × 368 px, a closed iPhone Duo and the narrowest, and 726 × 340 px, an iPhone 17e and the shortest. A start screen offers “Play against bots” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
+Design for a phone held in landscape first, then scale the same layout up for tablets and desktops. Landscape suits the number board, which is 12 columns by 5 rows. Everything needed for a turn must fit without scrolling on the two smallest screens we support, with browser bars showing: 594 × 368 px, a closed iPhone Duo and the narrowest, and 726 × 340 px, an iPhone 17e and the shortest. A start screen offers “Play against bots”, “Puzzles” and “Help me at the table”. The other screens are Setup, Game and Review; the companion reuses their stand, pool and notepad components with its own setup and entry controls.
 
 ### Setup
 
@@ -481,6 +514,7 @@ Two rule checks on the hand 17, 23, 29, 35, 46: categorizing 37 gives notch 4, a
 - Any player still in the game can declare in every phase before the game ends, on every player’s turn. In particular, after another player’s reveal and before that player’s question, a correct declaration wins at once.
 - A wrong declaration on someone else’s turn leaves that turn where it was, unless it ends the game.
 - Once the last supply tile is revealed, every remaining player has exactly one candidate.
+- Every puzzle has exactly one hand that fits, and its view never contains that hand.
 - A rejected declaration changes nothing. After an accepted wrong one, every other player’s true hand is still among their candidates.
 
 ### Table companion
