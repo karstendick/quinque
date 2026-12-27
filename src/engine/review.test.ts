@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { chooseMove, readyDeclaration } from './bots';
 import { candidatesFor } from './candidates';
 import { type GameConfig, type GameState, apply, newGame } from './game';
-import { reviewGame } from './review';
-import { type Review, fitsTable, reviewTable } from './reviewCore';
+import type { Review } from './reviewScoring';
+import { reviewSolo } from './reviewSolo';
+import { fitsTable, reviewTable } from './reviewTable';
 import { makeRng } from './rng';
 import type { TableEvent, TableSetup } from './table';
 import { arbConfig, arbGame, arbSeed, playRandomly } from './testing';
@@ -41,7 +42,7 @@ describe('review', () => {
     fc.assert(
       fc.property(arbSeed, arbConfig, (seed, config) => {
         const { actions, final } = playHard(seed, config);
-        const r = reviewGame(seed, config, actions, 0);
+        const r = reviewSolo(seed, config, actions, 0);
         expect(r.revealLoss).toBeCloseTo(0, 8);
         expect(r.questionLoss).toBeCloseTo(0, 8);
         if (final.winner === 0) {
@@ -59,7 +60,7 @@ describe('review', () => {
     for (let i = 0; i < 40; i++) {
       const config = { players: 2, first: 0 } as const;
       const { actions, final } = playHard(i, config, 1);
-      const r = reviewGame(i, config, actions, 0);
+      const r = reviewSolo(i, config, actions, 0);
       if (final.winner !== 0)
         continue;
       waited++;
@@ -72,7 +73,7 @@ describe('review', () => {
     fc.assert(
       fc.property(arbGame, (g) => {
         const { states, actions } = playRandomly(g, 0.05);
-        const r = reviewGame(g.seed, g.config, actions, 0);
+        const r = reviewSolo(g.seed, g.config, actions, 0);
         const mine = actions.filter((a) => a.player === 0);
         expect(r.turns).toHaveLength(mine.filter((a) => a.type === 'reveal').length);
         expect(r.turns.filter((t) => t.asked)).toHaveLength(
@@ -123,7 +124,7 @@ describe('review', () => {
             ? { type: 'myClue', clue: last(after.clues[0]!) }
             : { type: 'theirQuestion', player: a.player, tile: a.question.tile, question: a.question };
         });
-        const solo: Review = reviewGame(g.seed, g.config, actions, 0);
+        const solo: Review = reviewSolo(g.seed, g.config, actions, 0);
         expect(fitsTable(setup, events, s.hands[0]!)).toBe(true);
         expect(reviewTable(setup, events, s.hands[0]!)).toEqual(solo);
         const rough = reviewTable(setup, events, null);

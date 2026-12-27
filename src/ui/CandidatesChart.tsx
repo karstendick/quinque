@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-import type { CountPoint, Review } from '../engine/reviewCore';
+import type { CountPoint, Review } from '../engine/reviewScoring';
 
 const HEIGHT = 240;
 const PAD = { left: 48, right: 16, top: 10, bottom: 34 };

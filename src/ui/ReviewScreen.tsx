@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Assist } from '../engine/coach';
-import type { Review, TurnReview } from '../engine/reviewCore';
+import type { Review, TurnReview } from '../engine/reviewScoring';
 import { color } from '../engine/tiles';
 import { CandidatesChart } from './CandidatesChart';
 import { ColorMark, TileFace } from './Tile';

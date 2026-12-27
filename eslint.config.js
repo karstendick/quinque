@@ -4,9 +4,9 @@ import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
 const noGameState = {
-  group: ['**/game', '**/view', '**/review'],
+  group: ['**/game', '**/view', '**/reviewSolo'],
   caseSensitive: true, // ui/Game.tsx is fine
-  message: 'Only the store and review.ts may touch GameState. Work from a PlayerView.',
+  message: 'Only the store and reviewSolo.ts may touch GameState. Work from a PlayerView.',
 };
 const noUi = {
   group: ['react', 'react-dom', 'react-dom/*', '**/ui/**'],
@@ -62,7 +62,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/engine/{candidates,questions,bots,coach,table,rules}.ts'],
+    files: ['src/engine/{candidates,questions,bots,coach,table,rules,reviewScoring,reviewTable}.ts'],
     rules: { 'no-restricted-imports': ['error', { patterns: [noGameState, noUi] }] },
   },
 );
