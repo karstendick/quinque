@@ -1,0 +1,315 @@
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { LEVELS, type Level, chooseMove, readyDeclaration } from '../engine/bots';
+import { type GameConfig, type GameState, apply, newGame } from '../engine/game';
+import { must } from '../engine/must';
+import { type Rng, isSeed, makeRng } from '../engine/rng';
+import { RuleError, turnOrder } from '../engine/rules';
+import { isTile, playerIds } from '../engine/tiles';
+import type { Action, Color, Hand, PlayerId, PlayerView, Question, Tile } from '../engine/types';
+import { viewFor } from '../engine/view';
+import {
+  parseAction,
+  parseList,
+  parseOption,
+  parsePlayerCount,
+  parseRecord,
+} from './parse';
+import { readJson, removeKey, writeJson } from './storage';
+import { clueLogText, colorName, soloName, soloNames } from './text';
+
+/**
+ * Owns the true game state. Components get a PlayerView and callbacks from useSoloGame, never
+ * the state itself.
+ */
+
+export const HUMAN: PlayerId = 0;
+const SAVE_KEY = 'quinque.solo';
+const SAVE_VERSION = 1;
+
+export interface SoloConfig extends GameConfig {
+  readonly levels: readonly Level[]; // one per bot, starting with player 1
+}
+
+export interface Notes {
+  readonly crossed: readonly Tile[];
+  readonly answers: readonly (Tile | null)[]; // by slot
+}
+export const EMPTY_NOTES: Notes = { crossed: [], answers: [null, null, null, null, null] };
+
+export interface LogEntry {
+  readonly player: PlayerId;
+  readonly text: string;
+}
+
+export interface Session {
+  readonly seed: number;
+  readonly config: SoloConfig;
+  readonly actions: readonly Action[];
+  readonly notes: Notes;
+  readonly maxAssist: number; // highest assist level used so far, 0 = off
+  readonly state: GameState;
+  readonly log: readonly LogEntry[];
+  /** The human's chance to declare before anything else happens. */
+  readonly windowOpen: boolean;
+  /** Set once an eliminated human asks the bots to play on. */
+  readonly finishing: boolean;
+}
+
+export type SessionAction =
+  | { type: 'load'; session: Session }
+  | { type: 'act'; action: Action }
+  | { type: 'close-window' }
+  | { type: 'finish' }
+  | { type: 'notes'; notes: Notes }
+  | { type: 'assist'; level: number };
+
+const humanIsIn = (s: GameState): boolean => s.phase !== 'over' && !s.eliminated.includes(HUMAN);
+
+function describe(action: Action, after: GameState): LogEntry {
+  const name = soloName(action.player);
+  const { player } = action;
+  if (action.type === 'reveal') {
+    const tile = must(after.pool.at(-1));
+    return { player, text: `${name} revealed ${colorName(action.color)} ${tile}.` };
+  }
+  if (action.type === 'ask') {
+    return { player, text: clueLogText(name, must(after.clues[player]?.at(-1))) };
+  }
+  const right = after.winner === player;
+  return {
+    player,
+    text: `${name} declared ${action.numbers.join(', ')}. ${right ? 'Right!' : 'Wrong, so out of the game.'}`,
+  };
+}
+
+export function startSession(seed: number, config: SoloConfig, maxAssist = 0): Session {
+  const state = newGame(seed, config);
+  return {
+    seed,
+    config,
+    actions: [],
+    notes: EMPTY_NOTES,
+    maxAssist,
+    state,
+    log: [],
+    windowOpen: state.toAct !== HUMAN,
+    finishing: false,
+  };
+}
+
+/** The session after an action. Throws a RuleError if it is illegal. */
+function act(s: Session, action: Action): Session {
+  const state = apply(s.state, action);
+  return {
+    ...s,
+    state,
+    actions: [...s.actions, action],
+    log: [...s.log, describe(action, state)],
+    windowOpen: humanIsIn(state),
+  };
+}
+
+export function sessionReducer(s: Session | null, a: SessionAction): Session | null {
+  if (a.type === 'load')
+    return a.session;
+  if (!s)
+    return s;
+  switch (a.type) {
+    case 'act':
+      try {
+        return act(s, a.action);
+      } catch (e) {
+        if (e instanceof RuleError)
+          return s; // e.g. a second tap on the same button
+        throw e;
+      }
+    case 'close-window':
+      return { ...s, windowOpen: false };
+    case 'finish':
+      return { ...s, finishing: true };
+    case 'notes':
+      return { ...s, notes: a.notes };
+    case 'assist':
+      return a.level > s.maxAssist ? { ...s, maxAssist: a.level } : s;
+  }
+}
+
+/**
+ * What the bots do now: the first ready bot declares, clockwise from the player to act, otherwise
+ * a bot whose turn it is moves. Null means the human is to act.
+ */
+export function nextBotAction(s: Session, rng: Rng): Action | null {
+  const { state, config } = s;
+  if (state.toAct === null)
+    return null;
+  for (const p of turnOrder(state.toAct, config.players)) {
+    if (p === HUMAN)
+      continue;
+    const ready = readyDeclaration(viewFor(state, p));
+    if (ready)
+      return ready;
+  }
+  if (state.toAct === HUMAN)
+    return null;
+  return chooseMove(viewFor(state, state.toAct), must(config.levels[state.toAct - 1]), rng);
+}
+
+// Saving ---------------------------------------------------------------------------------------
+
+interface SavedGame {
+  version: number;
+  seed: number;
+  config: SoloConfig;
+  actions: readonly Action[];
+  notes: Notes;
+  maxAssist: number;
+}
+
+export const toSave = (s: Session): SavedGame => ({
+  version: SAVE_VERSION,
+  seed: s.seed,
+  config: s.config,
+  actions: s.actions,
+  notes: s.notes,
+  maxAssist: s.maxAssist,
+});
+
+function parseNotes(raw: unknown): Notes {
+  const r = parseRecord(raw);
+  const answers = parseList(r.answers);
+  if (answers.length !== 5)
+    throw new Error('Unreadable notes');
+  return {
+    crossed: parseList(r.crossed).filter(isTile),
+    answers: answers.map((n) => (isTile(n) ? n : null)),
+  };
+}
+
+function parseConfig(raw: unknown): SoloConfig {
+  const c = parseRecord(raw);
+  const players = parsePlayerCount(c.players);
+  const levels = parseList(c.levels).map((l) => parseOption(LEVELS, l));
+  if (levels.length !== players - 1)
+    throw new Error('Unreadable setup');
+  const first = c.first === 'random' ? 'random' : parseOption(playerIds(players), c.first);
+  return { players, first, levels };
+}
+
+/** Rebuilds a session by replaying a save. Throws if anything about it is wrong. */
+export function fromSave(raw: unknown): Session {
+  const r = parseRecord(raw);
+  if (r.version !== SAVE_VERSION)
+    throw new Error('Unknown save version');
+  if (!isSeed(r.seed))
+    throw new Error('Unreadable seed');
+  const start = startSession(r.seed, parseConfig(r.config), Number(r.maxAssist) || 0);
+  const s = parseList(r.actions).map(parseAction).reduce(act, start); // throws if one is illegal
+  return { ...s, notes: parseNotes(r.notes) };
+}
+
+export type LoadResult = { session: Session | null; discarded: boolean };
+
+export function loadSaved(): LoadResult {
+  const raw = readJson(SAVE_KEY);
+  if (raw === null)
+    return { session: null, discarded: false };
+  try {
+    return { session: fromSave(raw), discarded: false };
+  } catch {
+    removeKey(SAVE_KEY);
+    return { session: null, discarded: true };
+  }
+}
+
+export function randomSeed(): number {
+  return must(crypto.getRandomValues(new Uint32Array(1))[0]);
+}
+
+// Hook -----------------------------------------------------------------------------------------
+
+export interface SavedSummary {
+  readonly players: number;
+  readonly turns: number;
+  readonly over: boolean;
+}
+
+export interface SoloGame {
+  readonly view: PlayerView;
+  readonly names: readonly string[];
+  readonly seed: number;
+  readonly config: SoloConfig;
+  readonly log: readonly LogEntry[];
+  readonly notes: Notes;
+  readonly windowOpen: boolean;
+  readonly finishing: boolean;
+  /** Ends the human's chance to declare: ready bots declare, otherwise play moves on. */
+  step(): void;
+  reveal(color: Color): void;
+  ask(question: Question): void;
+  declare(numbers: Hand): void;
+  finish(): void;
+  setNotes(notes: Notes): void;
+}
+
+export interface SoloStore {
+  readonly game: SoloGame | null;
+  readonly summary: SavedSummary | null;
+  readonly discarded: boolean;
+  start(seed: number, config: SoloConfig): void;
+}
+
+export function useSoloGame(): SoloStore {
+  const initial = useMemo(loadSaved, []);
+  const [session, dispatch] = useReducer(sessionReducer, initial.session);
+  // The bots' own generator, unrelated to the deal.
+  const [rng] = useState(() => makeRng(randomSeed()));
+
+  useEffect(() => {
+    if (session)
+      writeJson(SAVE_KEY, toSave(session));
+  }, [session]);
+
+  const step = useCallback(() => {
+    if (!session)
+      return;
+    const action = nextBotAction(session, rng);
+    dispatch(action ? { type: 'act', action } : { type: 'close-window' });
+  }, [session, rng]);
+
+  const game = useMemo((): SoloGame | null => {
+    if (!session)
+      return null;
+    const act = (action: Action) => dispatch({ type: 'act', action });
+    return {
+      view: viewFor(session.state, HUMAN),
+      names: soloNames(session.config.players),
+      seed: session.seed,
+      config: session.config,
+      log: session.log,
+      notes: session.notes,
+      windowOpen: session.windowOpen,
+      finishing: session.finishing,
+      step,
+      reveal: (c) => act({ type: 'reveal', player: HUMAN, color: c }),
+      // Confirming a question closes the window, so a ready bot goes first.
+      ask: (question) =>
+        act(
+          nextBotAction(session, rng) ?? { type: 'ask', player: HUMAN, question },
+        ),
+      declare: (numbers) => act({ type: 'declare', player: HUMAN, numbers }),
+      finish: () => dispatch({ type: 'finish' }),
+      setNotes: (notes) => dispatch({ type: 'notes', notes }),
+    };
+  }, [session, step, rng]);
+
+  return {
+    game,
+    summary: session && {
+      players: session.config.players,
+      turns: session.actions.filter((a) => a.type === 'ask').length,
+      over: session.state.phase === 'over',
+    },
+    discarded: initial.discarded,
+    start: (seed, config) => dispatch({ type: 'load', session: startSession(seed, config) }),
+  };
+}

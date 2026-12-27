@@ -299,7 +299,7 @@ Compute `supplyCounts` for each color as 12, minus one per player, minus that co
 
 ### Setting up
 
-1. Player names, seats and who goes first.
+1. Player names, seats and who goes first. Nobody is preselected, because the table has already decided.
 2. Each opponent’s five numbers, tapped on a 60-number grid. The app sorts them.
 3. The user’s own tile colors, from lowest slot to highest.
 4. The five pool tiles.
@@ -352,9 +352,9 @@ Design for a phone held in landscape first, then scale the same layout up for ta
 
 ### Setup
 
-Number of bots, a level for each bot, assist level, and who goes first (any player or Random). Every new game gets a random seed; nobody has to see or type one. Ask who goes first before every game, including rematches: nothing is preselected or remembered, and the game cannot start until the player chooses. Show “Resume” when a saved game exists.
+Number of bots, a level for each bot, assist level, and who goes first (any player or Random). Every new game gets a random seed; nobody has to see or type one. Who goes first is preset to Random before every game, including rematches; an earlier choice is not remembered. Show “Resume” when a saved game exists.
 
-**Sharing a deal:** the game menu and the review offer “Copy link to this deal”. The link holds the seed and the number of bots, since the same seed deals differently to a different number of players. Opening it shows Setup with both already set, and still asks who goes first. It does not replace a saved game until the player starts. The same link serves testing and development.
+**Sharing a deal:** the game menu and the review offer “Copy link to this deal”. The link holds the seed and the number of bots, since the same seed deals differently to a different number of players. Opening it shows Setup with both already set, and leaves who goes first to the player. It does not replace a saved game until the player starts. The same link serves testing and development.
 
 ### Game layout
 
@@ -495,12 +495,12 @@ Settled choices should not be reopened during implementation. For open ones, use
 
 | Decision | Choice | State |
 | --- | --- | --- |
-| App name | Quinque, kept in one constant | Settled |
+| App name | Quinque | Settled |
 | Human and bot both ready to declare | Human gets first chance; Relaxed pacing by default, Live as an option | Settled |
 | Unused tile after a wrong guess mid-turn | Stays in the pool | Settled |
 | What a wrong guess reveals | The numbers named, and only that the guess was wrong | Settled |
 | Opponents’ wrong guesses in the companion | Ask each time whether to trust them | Settled |
-| Who goes first | Asked before every game, with no default | Settled |
+| Who goes first | Chosen before every game, preset to Random. The companion has no preset, because the table has already decided | Settled |
 | Build order | Solo game before the table companion | Settled |
 | Easy bots that miss deductions | Not in v1; decide after a playtest | Open |
 | Assist level for a first game | Bookkeeping | Open |

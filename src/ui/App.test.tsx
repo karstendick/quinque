@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const cell = (n: number) => document.querySelector<HTMLElement>(`[data-tile="${n}"]`)!;
+const click = (el: HTMLElement) => fireEvent.click(el);
+
+/** Starts from a shared link, so the deal is always the same. */
+function startGame(first = 'You') {
+  window.location.hash = '#deal=11&bots=1';
+  render(<App />);
+  click(screen.getByLabelText(first));
+  click(button('Start'));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '';
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('setup', () => {
+  const savedFirst = () => JSON.parse(localStorage.getItem('quinque.solo')!).config.first;
+  it('presets who goes first to Random, whatever was chosen last time', () => {
+    startGame('Bot 1');
+    expect(savedFirst()).toBe(1);
+    cleanup();
+    render(<App />);
+    click(button('Play against bots'));
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
+    click(button('Start'));
+    expect(savedFirst()).toBe('random');
+  });
+  it('goes back to Random if the chosen bot is taken out', () => {
+    render(<App />);
+    click(button('Play against bots'));
+    click(screen.getByLabelText('3'));
+    click(screen.getByLabelText('Bot 3'));
+    click(screen.getByLabelText('2'));
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
+  });
+  it('tells the player when a save was discarded', () => {
+    localStorage.setItem('quinque.solo', '{"version":99}');
+    render(<App />);
+    expect(screen.getByText(/could not be read/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Resume/ })).toBeNull();
+  });
+});
+
+describe('shared deals', () => {
+  it('open Setup without replacing a saved game until the player starts', () => {
+    startGame();
+    const saved = localStorage.getItem('quinque.solo');
+    cleanup();
+    window.location.hash = '#deal=99&bots=3';
+    render(<App />);
+    expect(window.location.hash).toBe('');
+    expect(screen.getByText(/particular deal, for 3 bots/)).toBeTruthy();
+    expect(screen.getByLabelText('Random')).toHaveProperty('checked', true);
+    expect(localStorage.getItem('quinque.solo')).toBe(saved);
+    click(screen.getByLabelText('Bot 3'));
+    click(button('Start'));
+    expect(JSON.parse(localStorage.getItem('quinque.solo')!)).toMatchObject({
+      seed: 99,
+      config: { players: 4, first: 3 },
+    });
+  });
+  it('say so when the link is damaged', () => {
+    window.location.hash = '#deal=oops';
+    render(<App />);
+    expect(screen.getByText(/incomplete or damaged/)).toBeTruthy();
+  });
+  it('can be copied from the menu, by hand if the browser refuses', async () => {
+    startGame();
+    click(button('Menu'));
+    click(button('Copy link to this deal')); // jsdom has no clipboard
+    const link = (await screen.findByLabelText('Link to this deal')) as HTMLInputElement;
+    expect(link.value).toMatch(/#deal=11&bots=1$/);
+  });
+});
+
+describe('a solo game', () => {
+  it('reveals, asks and waits for Continue', () => {
+    startGame();
+    click(button(/^Reveal red/));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    const pool = screen.getByRole('group', { name: 'Pool' });
+    expect(within(pool).getAllByRole('button')).toHaveLength(6);
+    click(within(pool).getAllByRole('button')[0]!);
+    click(button(/^Compare with tile 2/));
+    click(button('Ask'));
+    expect(within(pool).getAllByRole('button')).toHaveLength(5);
+    click(button('Continue'));
+    expect(within(pool).getAllByRole('button')).toHaveLength(6); // the bot revealed
+  });
+
+  it('crosses out numbers and resumes with them', () => {
+    startGame();
+    click(cell(33));
+    click(button(/^Reveal red/));
+    cleanup();
+    render(<App />);
+    click(button(/Resume/));
+    expect(cell(33).getAttribute('aria-label')).toMatch(/crossed out by you/);
+    expect(within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button')).toHaveLength(6);
+  });
+
+  it('explains a rejected declaration without using it up', () => {
+    startGame();
+    click(button('Declare'));
+    click(button('Confirm'));
+    expect(screen.getByRole('alert').textContent).toMatch(/all five/);
+    click(button('Cancel'));
+    expect(button('Declare')).toBeTruthy();
+  });
+
+  it('moves on by itself in Live pacing, and stops while declaring', () => {
+    vi.useFakeTimers();
+    localStorage.setItem('quinque.settings', '{"pacing":"live","pauseSeconds":5}');
+    startGame('Bot 1');
+    const poolSize = () =>
+      within(screen.getByRole('group', { name: 'Pool' })).getAllByRole('button').length;
+    click(button('Declare'));
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(poolSize()).toBe(5);
+    click(button('Cancel'));
+    act(() => void vi.advanceTimersByTime(4_900));
+    expect(poolSize()).toBe(5);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(poolSize()).toBe(6);
+
+    // Editing notes does not stretch the pause, and the next one is full length.
+    act(() => void vi.advanceTimersByTime(3_000));
+    click(cell(33));
+    act(() => void vi.advanceTimersByTime(1_900));
+    expect(poolSize()).toBe(6);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(poolSize()).toBe(5);
+  });
+});
